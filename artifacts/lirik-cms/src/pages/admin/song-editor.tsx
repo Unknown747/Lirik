@@ -188,9 +188,9 @@ export default function SongEditor() {
       if (result.coverAlt) form.setValue("coverAlt", result.coverAlt);
       
       setIsAiDialogOpen(false);
-      toast({ title: "Konten berhasil di-generate dengan AI!" });
+      toast({ title: "Konten berhasil dibuat" });
     } catch (error) {
-      toast({ title: "Gagal generate dengan AI", variant: "destructive" });
+      toast({ title: "Gagal membuat konten", variant: "destructive" });
     }
   };
 
@@ -232,9 +232,9 @@ export default function SongEditor() {
         data: { title, artist, genre: genre || undefined }
       });
       form.setValue("coverImage", result.dataUrl);
-      toast({ title: "Cover berhasil di-generate!" });
+      toast({ title: "Cover berhasil dibuat" });
     } catch (error) {
-      toast({ title: "Gagal generate cover", variant: "destructive" });
+      toast({ title: "Gagal membuat cover", variant: "destructive" });
     }
   };
 
@@ -268,12 +268,12 @@ export default function SongEditor() {
                 <DialogTrigger asChild>
                   <Button variant="secondary" className="gap-2" type="button">
                     <Sparkles className="h-4 w-4 text-purple-500" />
-                    Generate dengan AI
+                    Buat Konten
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                   <DialogHeader>
-                    <DialogTitle>Generate Konten AI</DialogTitle>
+                    <DialogTitle>Buat Konten Lagu</DialogTitle>
                   </DialogHeader>
                   <div className="grid gap-4 py-4">
                     <div className="grid gap-2">
@@ -298,7 +298,7 @@ export default function SongEditor() {
                   <DialogFooter>
                     <Button type="button" onClick={handleGenerateLyrics} disabled={generateLyrics.isPending} className="w-full gap-2">
                       {generateLyrics.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                      {generateLyrics.isPending ? "Menghasilkan konten (10-30s)..." : "Generate Lirik & Info"}
+                      {generateLyrics.isPending ? "Menyiapkan konten (10-30s)..." : "Buat Lirik & Info"}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
@@ -642,7 +642,7 @@ export default function SongEditor() {
                       variant="outline"
                       onClick={handleGenerateCover}
                       disabled={generateCover.isPending}
-                      title="Generate Cover dengan AI"
+                      title="Buat Cover"
                     >
                       {generateCover.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-purple-500" />}
                     </Button>
@@ -655,7 +655,7 @@ export default function SongEditor() {
                     onChange={handleCoverFileChange}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Tempel URL gambar, unggah dari komputer (maks 5 MB), atau buat otomatis dengan AI.
+                    Tempel URL gambar, unggah dari komputer (maks 5 MB), atau buat dengan asisten konten.
                   </p>
                   <FormField
                     control={form.control}
@@ -684,9 +684,9 @@ export default function SongEditor() {
                       <FormItem>
                         <FormLabel>Slug</FormLabel>
                         <FormControl>
-                          <Input placeholder="auto-generated-if-empty" {...field} />
+                          <Input placeholder="biarkan kosong untuk dibuat dari judul" {...field} />
                         </FormControl>
-                        <FormDescription>Kosongkan untuk generate otomatis dari judul</FormDescription>
+                        <FormDescription>Kosongkan agar dibuat dari judul</FormDescription>
                       </FormItem>
                     )}
                   />

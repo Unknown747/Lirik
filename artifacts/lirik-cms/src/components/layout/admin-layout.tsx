@@ -20,7 +20,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/songs", label: "Lagu", icon: Music },
-  { href: "/admin/bulk-import", label: "Impor Massal AI", icon: Sparkles },
+  { href: "/admin/bulk-import", label: "Impor Massal", icon: Sparkles },
   { href: "/admin/comments", label: "Komentar", icon: MessageCircle },
   { href: "/admin/requests", label: "Request Lagu", icon: Inbox },
   { href: "/admin/import-export", label: "Ekspor/Impor CSV", icon: FileSpreadsheet },
