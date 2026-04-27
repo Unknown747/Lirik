@@ -9,7 +9,7 @@ Monorepo with pnpm workspaces.
 ### Artifacts
 
 - `artifacts/lirik-cms` — React + Vite public site & admin (path `/`).
-  - Public pages: Home, Search, Artist detail, Song detail (SEO permalink), About, Privacy, Sitemap.
+  - Public pages: Home, Search, Artist detail, Song detail (SEO permalink) with built-in **chord transposer** (auto-detects chord lines, +/- semitone, ♯/♭ toggle, capo hint), About, Privacy, Sitemap.
   - Admin pages: Dashboard, Songs list, Song editor (Tiptap WYSIWYG, AI generate, SEO panel, scheduling), Settings (General, SEO, Performance, Image, Language, Ads).
   - Tech: wouter routing, TanStack Query, react-hook-form + zod, Tiptap, Recharts, shadcn/ui, framer-motion.
 - `artifacts/api-server` — Express API at `/api/*`. Routes: songs, artists, stats, sitemap (incl. `/sitemap.xml` + `/robots.txt`), taxonomy (genres/tags), settings, ai (lyrics + cover image, bulk-generate), storage (cover upload), community (comments + song-requests). Mutation routes guarded by Clerk via `requireAuth`.

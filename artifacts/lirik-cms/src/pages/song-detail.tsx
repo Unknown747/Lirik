@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CommentsSection } from "@/components/comments-section";
 import { SongRequestForm } from "@/components/song-request-form";
+import { LyricsWithChords } from "@/components/lyrics-with-chords";
 
 export default function SongDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -199,8 +200,7 @@ export default function SongDetail() {
           </header>
 
           {/* Lyrics Content */}
-          <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:font-serif prose-headings:italic prose-a:text-primary hover:prose-a:text-primary/80 prose-p:leading-relaxed text-lg" 
-               dangerouslySetInnerHTML={{ __html: song.lyrics }} />
+          <LyricsWithChords html={song.lyrics} />
 
           {/* Tags */}
           {song.tags && song.tags.length > 0 && (
