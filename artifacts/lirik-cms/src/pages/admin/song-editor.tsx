@@ -57,6 +57,10 @@ const songSchema = z.object({
   focusKeyword: z.string().optional().nullable(),
   tags: z.array(z.string()).optional(),
   language: z.string().optional().nullable(),
+  licenseSource: z.string().optional().nullable(),
+  licenseStatus: z.enum(["verified", "unverified", "licensed", "removed"]).optional().nullable(),
+  licenseSourceUrl: z.string().optional().nullable(),
+  licenseNote: z.string().optional().nullable(),
   status: z.enum(["draft", "published", "scheduled"]),
   scheduledAt: z.string().optional().nullable(),
 });
@@ -99,6 +103,10 @@ export default function SongEditor() {
       focusKeyword: "",
       tags: [],
       language: "id",
+      licenseSource: "unknown",
+      licenseStatus: "unverified",
+      licenseSourceUrl: "",
+      licenseNote: "",
       status: "draft",
       scheduledAt: "",
     },
@@ -125,6 +133,10 @@ export default function SongEditor() {
         focusKeyword: song.focusKeyword,
         tags: song.tags || [],
         language: song.language,
+        licenseSource: (song as any).licenseSource ?? "unknown",
+        licenseStatus: ((song as any).licenseStatus as any) ?? "unverified",
+        licenseSourceUrl: (song as any).licenseSourceUrl ?? "",
+        licenseNote: (song as any).licenseNote ?? "",
         status: song.status as "draft" | "published" | "scheduled",
         scheduledAt: song.scheduledAt,
       });
@@ -837,6 +849,98 @@ export default function SongEditor() {
                       </div>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Lisensi & Hak Cipta</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="licenseStatus"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status Lisensi</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value ?? "unverified"}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="unverified">Unverified — belum diverifikasi</SelectItem>
+                            <SelectItem value="verified">Verified — sumber dipercaya</SelectItem>
+                            <SelectItem value="licensed">Licensed — berlisensi resmi</SelectItem>
+                            <SelectItem value="removed">Removed — di-takedown</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Mempengaruhi snippet publik & noindex.
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="licenseSource"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Sumber</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value ?? "unknown"}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="unknown">Tidak diketahui</SelectItem>
+                            <SelectItem value="original">Original — milik sendiri</SelectItem>
+                            <SelectItem value="licensed">Licensed</SelectItem>
+                            <SelectItem value="user-submitted">User-submitted</SelectItem>
+                            <SelectItem value="genius">Genius</SelectItem>
+                            <SelectItem value="musixmatch">Musixmatch</SelectItem>
+                            <SelectItem value="lyrics-ovh">lyrics.ovh</SelectItem>
+                            <SelectItem value="other">Lainnya</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="licenseSourceUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>URL Sumber</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://..."
+                            {...field}
+                            value={field.value ?? ""}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="licenseNote"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Catatan Lisensi</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            className="h-20"
+                            placeholder="Catatan internal: nomor lisensi, persetujuan, dll."
+                            {...field}
+                            value={field.value ?? ""}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
             </div>

@@ -14,6 +14,7 @@ const Search = lazy(() => import("@/pages/search"));
 const About = lazy(() => import("@/pages/about"));
 const Privacy = lazy(() => import("@/pages/privacy"));
 const Sitemap = lazy(() => import("@/pages/sitemap"));
+const Dmca = lazy(() => import("@/pages/dmca"));
 const ArtistDetail = lazy(() => import("@/pages/artist"));
 const SongDetail = lazy(() => import("@/pages/song-detail"));
 const GenrePage = lazy(() =>
@@ -34,6 +35,7 @@ const BulkImport = lazy(() => import("@/pages/admin/bulk-import"));
 const AdminComments = lazy(() => import("@/pages/admin/comments"));
 const AdminRequests = lazy(() => import("@/pages/admin/requests"));
 const ImportExport = lazy(() => import("@/pages/admin/import-export"));
+const AdminDmca = lazy(() => import("@/pages/admin/dmca"));
 
 import { AdminGuard } from "@/components/admin-guard";
 
@@ -57,6 +59,7 @@ function Router() {
         <Route path="/about" component={About} />
         <Route path="/privacy" component={Privacy} />
         <Route path="/peta-situs" component={Sitemap} />
+        <Route path="/dmca" component={Dmca} />
         <Route path="/artist/:slug" component={ArtistDetail} />
         <Route path="/genre/:slug" component={GenrePage} />
         <Route path="/tag/:slug" component={TagPage} />
@@ -84,6 +87,9 @@ function Router() {
         </Route>
         <Route path="/admin/requests">
           <AdminGuard><AdminRequests /></AdminGuard>
+        </Route>
+        <Route path="/admin/dmca">
+          <AdminGuard><AdminDmca /></AdminGuard>
         </Route>
         <Route path="/admin/import-export">
           <AdminGuard><ImportExport /></AdminGuard>

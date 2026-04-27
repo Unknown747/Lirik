@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Inbox,
   FileSpreadsheet,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: "/admin/bulk-import", label: "Impor Massal", icon: Sparkles },
   { href: "/admin/comments", label: "Komentar", icon: MessageCircle },
   { href: "/admin/requests", label: "Request Lagu", icon: Inbox },
+  { href: "/admin/dmca", label: "Laporan DMCA", icon: ShieldAlert },
   { href: "/admin/import-export", label: "Ekspor/Impor CSV", icon: FileSpreadsheet },
   { href: "/admin/settings", label: "Pengaturan", icon: Settings },
 ];

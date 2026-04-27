@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { db, songsTable, commentsTable, songRequestsTable } from "@workspace/db";
+import { db, songsTable, commentsTable, songRequestsTable, dmcaReportsTable } from "@workspace/db";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth";
+import { getSettings } from "../lib/settings";
 
 const router: IRouter = Router();
 
@@ -210,6 +211,150 @@ router.patch("/song-requests/:id", requireAuth, async (req, res) => {
 router.delete("/song-requests/:id", requireAuth, async (req, res) => {
   const id = req.params.id as string;
   await db.delete(songRequestsTable).where(eq(songRequestsTable.id, id));
+  res.status(204).end();
+});
+
+const dmcaInputSchema = z.object({
+  songSlug: z.string().max(250).optional().nullable(),
+  songTitle: z.string().max(250).optional().nullable(),
+  songArtist: z.string().max(250).optional().nullable(),
+  reporterName: z.string().min(1).max(200),
+  reporterEmail: z.string().min(3).max(200),
+  reporterRole: z.string().max(200).optional().nullable(),
+  rightsHolder: z.string().max(200).optional().nullable(),
+  originalUrl: z.string().max(1000).optional().nullable(),
+  description: z.string().min(10).max(4000),
+  swornStatement: z.boolean(),
+});
+
+const dmcaStatusSchema = z.object({
+  status: z.enum(["pending", "in_review", "removed", "rejected"]),
+  adminNote: z.string().max(2000).optional().nullable(),
+});
+
+function serializeDmca(r: typeof dmcaReportsTable.$inferSelect) {
+  return {
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+router.get("/dmca-reports", requireAuth, async (req, res) => {
+  const status = (req.query.status as string) || "all";
+  const where =
+    status === "all"
+      ? undefined
+      : eq(
+          dmcaReportsTable.status,
+          status as "pending" | "in_review" | "removed" | "rejected",
+        );
+
+  const rows = await db
+    .select()
+    .from(dmcaReportsTable)
+    .where(where)
+    .orderBy(desc(dmcaReportsTable.createdAt))
+    .limit(500);
+
+  res.json(rows.map(serializeDmca));
+});
+
+router.post("/dmca-reports", async (req, res) => {
+  const parsed = dmcaInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Input tidak valid", details: parsed.error.flatten() });
+    return;
+  }
+  if (!parsed.data.swornStatement) {
+    res.status(400).json({ error: "Anda harus mencentang pernyataan di bawah sumpah" });
+    return;
+  }
+
+  let songId: string | null = null;
+  let songTitle = parsed.data.songTitle?.trim() || null;
+  let songArtist = parsed.data.songArtist?.trim() || null;
+  if (parsed.data.songSlug) {
+    const [song] = await db
+      .select({ id: songsTable.id, title: songsTable.title, artist: songsTable.artist })
+      .from(songsTable)
+      .where(eq(songsTable.slug, parsed.data.songSlug.trim()))
+      .limit(1);
+    if (song) {
+      songId = song.id;
+      songTitle = songTitle ?? song.title;
+      songArtist = songArtist ?? song.artist;
+    }
+  }
+
+  const [created] = await db
+    .insert(dmcaReportsTable)
+    .values({
+      songId,
+      songSlug: parsed.data.songSlug?.trim() || null,
+      songTitle,
+      songArtist,
+      reporterName: parsed.data.reporterName.trim(),
+      reporterEmail: parsed.data.reporterEmail.trim(),
+      reporterRole: parsed.data.reporterRole?.trim() || null,
+      rightsHolder: parsed.data.rightsHolder?.trim() || null,
+      originalUrl: parsed.data.originalUrl?.trim() || null,
+      description: parsed.data.description.trim(),
+      swornStatement: "agreed",
+      status: "pending",
+    })
+    .returning();
+
+  res.status(201).json(serializeDmca(created!));
+});
+
+router.patch("/dmca-reports/:id", requireAuth, async (req, res) => {
+  const id = req.params.id as string;
+  const parsed = dmcaStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Input tidak valid" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(dmcaReportsTable)
+    .where(eq(dmcaReportsTable.id, id))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Laporan tidak ditemukan" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(dmcaReportsTable)
+    .set({
+      status: parsed.data.status,
+      adminNote: parsed.data.adminNote?.trim() ?? existing.adminNote,
+      updatedAt: sql`now()`,
+    })
+    .where(eq(dmcaReportsTable.id, id))
+    .returning();
+
+  // Side-effect: when marking as 'removed', flag the linked song as license_status=removed
+  if (parsed.data.status === "removed" && existing.songId) {
+    const settings = await getSettings();
+    await db
+      .update(songsTable)
+      .set({
+        licenseStatus: "removed",
+        ...(settings.safety.autoTakedownOnRemoved ? { status: "draft" as const } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(songsTable.id, existing.songId));
+  }
+
+  res.json(serializeDmca(updated!));
+});
+
+router.delete("/dmca-reports/:id", requireAuth, async (req, res) => {
+  const id = req.params.id as string;
+  await db.delete(dmcaReportsTable).where(eq(dmcaReportsTable.id, id));
   res.status(204).end();
 });
 

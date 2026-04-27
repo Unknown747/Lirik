@@ -636,6 +636,73 @@ paths:
         "204":
           description: Deleted
 
+  /dmca-reports:
+    get:
+      operationId: listDmcaReports
+      tags: [community]
+      summary: List DMCA reports (admin)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [all, pending, in_review, removed, rejected] }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DmcaReport" }
+    post:
+      operationId: createDmcaReport
+      tags: [community]
+      summary: Submit a DMCA / copyright report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DmcaReportInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DmcaReport" }
+
+  /dmca-reports/{id}:
+    patch:
+      operationId: updateDmcaReportStatus
+      tags: [community]
+      summary: Update DMCA report status (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DmcaReportStatusInput" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DmcaReport" }
+    delete:
+      operationId: deleteDmcaReport
+      tags: [community]
+      summary: Delete DMCA report (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -678,6 +745,9 @@ components:
           tags,
           facts,
           views,
+          licenseSource,
+          licenseStatus,
+          lyricsTruncated,
           createdAt,
           updatedAt,
         ]
@@ -703,6 +773,11 @@ components:
           type: array
           items: { type: string }
         language: { type: string }
+        licenseSource: { type: string, description: "Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown)" }
+        licenseStatus: { type: string, enum: [verified, unverified, licensed, removed] }
+        licenseSourceUrl: { type: string, nullable: true }
+        licenseNote: { type: string, nullable: true }
+        lyricsTruncated: { type: boolean, description: "True jika server memotong lirik karena snippet mode" }
         status: { type: string, enum: [draft, published, scheduled] }
         publishedAt: { type: string, format: date-time, nullable: true }
         scheduledAt: { type: string, format: date-time, nullable: true }
@@ -763,6 +838,10 @@ components:
           type: array
           items: { type: string }
         language: { type: string, nullable: true }
+        licenseSource: { type: string, nullable: true }
+        licenseStatus: { type: string, nullable: true, enum: [verified, unverified, licensed, removed] }
+        licenseSourceUrl: { type: string, nullable: true }
+        licenseNote: { type: string, nullable: true }
         status: { type: string, enum: [draft, published, scheduled] }
         publishedAt: { type: string, format: date-time, nullable: true }
         scheduledAt: { type: string, format: date-time, nullable: true }
@@ -914,6 +993,28 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/AdSlotConfig"
 
+    SafetyConfig:
+      type: object
+      required: [snippetMode, snippetMaxLines, noindexUnverified, dmcaContactEmail, dmcaContactName, autoTakedownOnRemoved]
+      properties:
+        snippetMode:
+          type: string
+          enum: [off, auto, always]
+          description: "off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong"
+        snippetMaxLines:
+          type: integer
+          description: "Jumlah baris lirik maksimal saat dipotong"
+        noindexUnverified:
+          type: boolean
+          description: "Tambahkan noindex untuk lagu dengan license_status = unverified"
+        dmcaContactEmail:
+          type: string
+        dmcaContactName:
+          type: string
+        autoTakedownOnRemoved:
+          type: boolean
+          description: "Otomatis ubah status lagu jadi draft ketika license_status = removed"
+
     Settings:
       type: object
       required:
@@ -943,6 +1044,7 @@ components:
           adsenseSlot,
           ads,
           integrations,
+          safety,
         ]
       properties:
         siteName: { type: string }
@@ -977,6 +1079,8 @@ components:
           $ref: "#/components/schemas/Ads"
         integrations:
           $ref: "#/components/schemas/Integrations"
+        safety:
+          $ref: "#/components/schemas/SafetyConfig"
 
     SettingsInput:
       type: object
@@ -1013,6 +1117,8 @@ components:
           $ref: "#/components/schemas/Ads"
         integrations:
           $ref: "#/components/schemas/Integrations"
+        safety:
+          $ref: "#/components/schemas/SafetyConfig"
 
     SongLink:
       type: object
@@ -1145,3 +1251,46 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [pending, in_progress, fulfilled, rejected] }
+
+    DmcaReport:
+      type: object
+      required: [id, reporterName, reporterEmail, description, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        songId: { type: string, nullable: true }
+        songSlug: { type: string, nullable: true }
+        songTitle: { type: string, nullable: true }
+        songArtist: { type: string, nullable: true }
+        reporterName: { type: string }
+        reporterEmail: { type: string }
+        reporterRole: { type: string, nullable: true }
+        rightsHolder: { type: string, nullable: true }
+        originalUrl: { type: string, nullable: true }
+        description: { type: string }
+        swornStatement: { type: string }
+        status: { type: string, enum: [pending, in_review, removed, rejected] }
+        adminNote: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DmcaReportInput:
+      type: object
+      required: [reporterName, reporterEmail, description, swornStatement]
+      properties:
+        songSlug: { type: string, nullable: true, maxLength: 250 }
+        songTitle: { type: string, nullable: true, maxLength: 250 }
+        songArtist: { type: string, nullable: true, maxLength: 250 }
+        reporterName: { type: string, minLength: 1, maxLength: 200 }
+        reporterEmail: { type: string, minLength: 3, maxLength: 200 }
+        reporterRole: { type: string, nullable: true, maxLength: 200 }
+        rightsHolder: { type: string, nullable: true, maxLength: 200 }
+        originalUrl: { type: string, nullable: true, maxLength: 1000 }
+        description: { type: string, minLength: 10, maxLength: 4000 }
+        swornStatement: { type: boolean }
+
+    DmcaReportStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, in_review, removed, rejected] }
+        adminNote: { type: string, nullable: true, maxLength: 2000 }

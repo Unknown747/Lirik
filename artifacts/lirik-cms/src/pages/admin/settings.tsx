@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign, KeyRound, Lock } from "lucide-react";
+import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign, KeyRound, Lock, ShieldAlert } from "lucide-react";
 import { AdSlot, type AdSlotName } from "@/components/ad-slot";
 import { useChangePassword } from "@/lib/auth";
 
@@ -96,6 +96,15 @@ const settingsSchema = z.object({
     geniusApiKey: z.string(),
     musixmatchApiKey: z.string(),
   }),
+
+  safety: z.object({
+    snippetMode: z.enum(["off", "auto", "always"]),
+    snippetMaxLines: z.coerce.number().min(1).max(40),
+    noindexUnverified: z.boolean(),
+    dmcaContactEmail: z.string(),
+    dmcaContactName: z.string(),
+    autoTakedownOnRemoved: z.boolean(),
+  }),
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -141,6 +150,14 @@ export default function AdminSettings() {
         openaiBaseUrl: "",
         geniusApiKey: "",
         musixmatchApiKey: "",
+      },
+      safety: {
+        snippetMode: "auto",
+        snippetMaxLines: 8,
+        noindexUnverified: true,
+        dmcaContactEmail: "",
+        dmcaContactName: "",
+        autoTakedownOnRemoved: true,
       },
     },
   });
@@ -195,6 +212,14 @@ export default function AdminSettings() {
           geniusApiKey: (settings.integrations as any)?.geniusApiKey ?? "",
           musixmatchApiKey: (settings.integrations as any)?.musixmatchApiKey ?? "",
         },
+        safety: {
+          snippetMode: ((settings as any).safety?.snippetMode as any) ?? "auto",
+          snippetMaxLines: (settings as any).safety?.snippetMaxLines ?? 8,
+          noindexUnverified: (settings as any).safety?.noindexUnverified ?? true,
+          dmcaContactEmail: (settings as any).safety?.dmcaContactEmail ?? "",
+          dmcaContactName: (settings as any).safety?.dmcaContactName ?? "",
+          autoTakedownOnRemoved: (settings as any).safety?.autoTakedownOnRemoved ?? true,
+        },
       });
     }
   }, [settings, form]);
@@ -237,7 +262,7 @@ export default function AdminSettings() {
             </div>
 
             <Tabs defaultValue="umum" className="w-full">
-              <TabsList className="grid grid-cols-3 md:grid-cols-8 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
+              <TabsList className="grid grid-cols-3 md:grid-cols-9 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
                 <TabsTrigger value="umum" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <Globe className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Umum</span>
                 </TabsTrigger>
@@ -261,6 +286,9 @@ export default function AdminSettings() {
                 </TabsTrigger>
                 <TabsTrigger value="account" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <Lock className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Akun</span>
+                </TabsTrigger>
+                <TabsTrigger value="safety" className="data-[state=active]:bg-background rounded-lg py-2.5">
+                  <ShieldAlert className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Hak Cipta</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -921,6 +949,126 @@ export default function AdminSettings() {
 
               <TabsContent value="account" className="space-y-4 outline-none">
                 <ChangePasswordCard />
+              </TabsContent>
+
+              <TabsContent value="safety" className="space-y-4 outline-none">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Mode Snippet & Indeksasi</CardTitle>
+                    <CardDescription>
+                      Untuk lagu yang lisensinya belum diverifikasi, sistem dapat memotong lirik dan menambahkan tag noindex agar mesin pencari tidak mengindeks halaman.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="safety.snippetMode"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Mode Snippet</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="off">Mati — tampilkan lirik penuh</SelectItem>
+                              <SelectItem value="auto">Otomatis — potong jika lisensi belum verified/licensed</SelectItem>
+                              <SelectItem value="always">Selalu — selalu potong di publik</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            Mode aman untuk konten dari sumber yang belum berlisensi.
+                          </FormDescription>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="safety.snippetMaxLines"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Baris Maksimal Snippet</FormLabel>
+                          <FormControl>
+                            <Input type="number" min={1} max={40} {...field} />
+                          </FormControl>
+                          <FormDescription>1–40 baris pertama lirik akan ditampilkan.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="safety.noindexUnverified"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel>Noindex untuk Lagu Belum Verifikasi</FormLabel>
+                            <FormDescription>
+                              Tambahkan meta robots noindex pada halaman lagu dengan license_status=unverified.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="safety.autoTakedownOnRemoved"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel>Auto-takedown saat status removed</FormLabel>
+                            <FormDescription>
+                              Saat lagu ditandai license_status=removed, secara otomatis ubah status publish menjadi draft.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Kontak DMCA</CardTitle>
+                    <CardDescription>
+                      Informasi yang ditampilkan di halaman DMCA publik. Pemegang hak cipta dapat menghubungi alamat ini.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="safety.dmcaContactName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nama / Agen yang Ditunjuk</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Mis. Tim Kepatuhan Lirik CMS" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="safety.dmcaContactEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email Kontak</FormLabel>
+                          <FormControl>
+                            <Input type="email" {...field} placeholder="dmca@contoh.com" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
               </TabsContent>
 
             </Tabs>

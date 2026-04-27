@@ -7,6 +7,7 @@
  */
 import type { Ads } from "./ads";
 import type { Integrations } from "./integrations";
+import type { SafetyConfig } from "./safetyConfig";
 import type { SettingsThemeMode } from "./settingsThemeMode";
 
 export interface Settings {
@@ -38,4 +39,5 @@ export interface Settings {
   googleTagManagerId?: string;
   ads: Ads;
   integrations: Integrations;
+  safety: SafetyConfig;
 }

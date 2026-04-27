@@ -25,6 +25,9 @@ import type {
   CommentInput,
   CommentStatusInput,
   DashboardStats,
+  DmcaReport,
+  DmcaReportInput,
+  DmcaReportStatusInput,
   FetchLyricsInput,
   FetchedLyrics,
   GenerateCoverInput,
@@ -33,6 +36,7 @@ import type {
   GeneratedLyrics,
   HealthStatus,
   ListCommentsParams,
+  ListDmcaReportsParams,
   ListSongRequestsParams,
   ListSongsParams,
   OkResponse,
@@ -2890,6 +2894,358 @@ export const useDeleteSongRequest = <
   TContext
 > => {
   return useMutation(getDeleteSongRequestMutationOptions(options));
+};
+
+/**
+ * @summary List DMCA reports (admin)
+ */
+export const getListDmcaReportsUrl = (params?: ListDmcaReportsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/dmca-reports?${stringifiedParams}`
+    : `/api/dmca-reports`;
+};
+
+export const listDmcaReports = async (
+  params?: ListDmcaReportsParams,
+  options?: RequestInit,
+): Promise<DmcaReport[]> => {
+  return customFetch<DmcaReport[]>(getListDmcaReportsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDmcaReportsQueryKey = (params?: ListDmcaReportsParams) => {
+  return [`/api/dmca-reports`, ...(params ? [params] : [])] as const;
+};
+
+export const getListDmcaReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDmcaReports>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListDmcaReportsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDmcaReports>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDmcaReportsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDmcaReports>>> = ({
+    signal,
+  }) => listDmcaReports(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDmcaReports>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDmcaReportsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDmcaReports>>
+>;
+export type ListDmcaReportsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List DMCA reports (admin)
+ */
+
+export function useListDmcaReports<
+  TData = Awaited<ReturnType<typeof listDmcaReports>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListDmcaReportsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDmcaReports>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDmcaReportsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a DMCA / copyright report
+ */
+export const getCreateDmcaReportUrl = () => {
+  return `/api/dmca-reports`;
+};
+
+export const createDmcaReport = async (
+  dmcaReportInput: DmcaReportInput,
+  options?: RequestInit,
+): Promise<DmcaReport> => {
+  return customFetch<DmcaReport>(getCreateDmcaReportUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dmcaReportInput),
+  });
+};
+
+export const getCreateDmcaReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDmcaReport>>,
+    TError,
+    { data: BodyType<DmcaReportInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDmcaReport>>,
+  TError,
+  { data: BodyType<DmcaReportInput> },
+  TContext
+> => {
+  const mutationKey = ["createDmcaReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDmcaReport>>,
+    { data: BodyType<DmcaReportInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDmcaReport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDmcaReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDmcaReport>>
+>;
+export type CreateDmcaReportMutationBody = BodyType<DmcaReportInput>;
+export type CreateDmcaReportMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a DMCA / copyright report
+ */
+export const useCreateDmcaReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDmcaReport>>,
+    TError,
+    { data: BodyType<DmcaReportInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDmcaReport>>,
+  TError,
+  { data: BodyType<DmcaReportInput> },
+  TContext
+> => {
+  return useMutation(getCreateDmcaReportMutationOptions(options));
+};
+
+/**
+ * @summary Update DMCA report status (admin)
+ */
+export const getUpdateDmcaReportStatusUrl = (id: string) => {
+  return `/api/dmca-reports/${id}`;
+};
+
+export const updateDmcaReportStatus = async (
+  id: string,
+  dmcaReportStatusInput: DmcaReportStatusInput,
+  options?: RequestInit,
+): Promise<DmcaReport> => {
+  return customFetch<DmcaReport>(getUpdateDmcaReportStatusUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dmcaReportStatusInput),
+  });
+};
+
+export const getUpdateDmcaReportStatusMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDmcaReportStatus>>,
+    TError,
+    { id: string; data: BodyType<DmcaReportStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDmcaReportStatus>>,
+  TError,
+  { id: string; data: BodyType<DmcaReportStatusInput> },
+  TContext
+> => {
+  const mutationKey = ["updateDmcaReportStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDmcaReportStatus>>,
+    { id: string; data: BodyType<DmcaReportStatusInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateDmcaReportStatus(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDmcaReportStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDmcaReportStatus>>
+>;
+export type UpdateDmcaReportStatusMutationBody =
+  BodyType<DmcaReportStatusInput>;
+export type UpdateDmcaReportStatusMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update DMCA report status (admin)
+ */
+export const useUpdateDmcaReportStatus = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDmcaReportStatus>>,
+    TError,
+    { id: string; data: BodyType<DmcaReportStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateDmcaReportStatus>>,
+  TError,
+  { id: string; data: BodyType<DmcaReportStatusInput> },
+  TContext
+> => {
+  return useMutation(getUpdateDmcaReportStatusMutationOptions(options));
+};
+
+/**
+ * @summary Delete DMCA report (admin)
+ */
+export const getDeleteDmcaReportUrl = (id: string) => {
+  return `/api/dmca-reports/${id}`;
+};
+
+export const deleteDmcaReport = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteDmcaReportUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDmcaReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDmcaReport>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDmcaReport>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteDmcaReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDmcaReport>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteDmcaReport(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDmcaReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDmcaReport>>
+>;
+
+export type DeleteDmcaReportMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete DMCA report (admin)
+ */
+export const useDeleteDmcaReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDmcaReport>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDmcaReport>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteDmcaReportMutationOptions(options));
 };
 
 /**

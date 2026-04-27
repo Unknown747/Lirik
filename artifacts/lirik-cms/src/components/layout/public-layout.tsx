@@ -195,6 +195,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 <li><Link href="/peta-situs" className="hover:text-primary transition-colors">Peta Situs</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">Tentang Kami</Link></li>
                 <li><Link href="/privacy" className="hover:text-primary transition-colors">Kebijakan Privasi</Link></li>
+                <li><Link href="/dmca" className="hover:text-primary transition-colors">DMCA / Hak Cipta</Link></li>
               </ul>
             </div>
 

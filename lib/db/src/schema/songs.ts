@@ -20,6 +20,14 @@ export const songsTable = pgTable(
     focusKeyword: text("focus_keyword"),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     language: text("language").notNull().default("id"),
+    licenseSource: text("license_source").notNull().default("unknown"),
+    licenseStatus: text("license_status", {
+      enum: ["verified", "unverified", "licensed", "removed"],
+    })
+      .notNull()
+      .default("unverified"),
+    licenseSourceUrl: text("license_source_url"),
+    licenseNote: text("license_note"),
     status: text("status", { enum: ["draft", "published", "scheduled"] })
       .notNull()
       .default("draft"),

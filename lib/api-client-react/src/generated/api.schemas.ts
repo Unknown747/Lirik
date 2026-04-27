@@ -9,6 +9,16 @@ export interface HealthStatus {
   status: string;
 }
 
+export type SongLicenseStatus =
+  (typeof SongLicenseStatus)[keyof typeof SongLicenseStatus];
+
+export const SongLicenseStatus = {
+  verified: "verified",
+  unverified: "unverified",
+  licensed: "licensed",
+  removed: "removed",
+} as const;
+
 export type SongStatus = (typeof SongStatus)[keyof typeof SongStatus];
 
 export const SongStatus = {
@@ -36,6 +46,13 @@ export interface Song {
   focusKeyword?: string | null;
   tags: string[];
   language: string;
+  /** Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown) */
+  licenseSource: string;
+  licenseStatus: SongLicenseStatus;
+  licenseSourceUrl?: string | null;
+  licenseNote?: string | null;
+  /** True jika server memotong lirik karena snippet mode */
+  lyricsTruncated: boolean;
   status: SongStatus;
   publishedAt?: string | null;
   scheduledAt?: string | null;
@@ -76,6 +93,17 @@ export interface SongList {
   limit: number;
 }
 
+export type SongInputLicenseStatus =
+  | (typeof SongInputLicenseStatus)[keyof typeof SongInputLicenseStatus]
+  | null;
+
+export const SongInputLicenseStatus = {
+  verified: "verified",
+  unverified: "unverified",
+  licensed: "licensed",
+  removed: "removed",
+} as const;
+
 export type SongInputStatus =
   (typeof SongInputStatus)[keyof typeof SongInputStatus];
 
@@ -105,6 +133,10 @@ export interface SongInput {
   focusKeyword?: string | null;
   tags?: string[];
   language?: string | null;
+  licenseSource?: string | null;
+  licenseStatus?: SongInputLicenseStatus;
+  licenseSourceUrl?: string | null;
+  licenseNote?: string | null;
   status?: SongInputStatus;
   publishedAt?: string | null;
   scheduledAt?: string | null;
@@ -224,6 +256,31 @@ export interface Ads {
   slots: AdsSlots;
 }
 
+/**
+ * off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong
+ */
+export type SafetyConfigSnippetMode =
+  (typeof SafetyConfigSnippetMode)[keyof typeof SafetyConfigSnippetMode];
+
+export const SafetyConfigSnippetMode = {
+  off: "off",
+  auto: "auto",
+  always: "always",
+} as const;
+
+export interface SafetyConfig {
+  /** off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong */
+  snippetMode: SafetyConfigSnippetMode;
+  /** Jumlah baris lirik maksimal saat dipotong */
+  snippetMaxLines: number;
+  /** Tambahkan noindex untuk lagu dengan license_status = unverified */
+  noindexUnverified: boolean;
+  dmcaContactEmail: string;
+  dmcaContactName: string;
+  /** Otomatis ubah status lagu jadi draft ketika license_status = removed */
+  autoTakedownOnRemoved: boolean;
+}
+
 export type SettingsThemeMode =
   (typeof SettingsThemeMode)[keyof typeof SettingsThemeMode];
 
@@ -262,6 +319,7 @@ export interface Settings {
   googleTagManagerId?: string;
   ads: Ads;
   integrations: Integrations;
+  safety: SafetyConfig;
 }
 
 export type SettingsInputThemeMode =
@@ -302,6 +360,7 @@ export interface SettingsInput {
   googleTagManagerId?: string;
   ads?: Ads;
   integrations?: Integrations;
+  safety?: SafetyConfig;
 }
 
 export interface SongLink {
@@ -464,6 +523,82 @@ export interface SongRequestStatusInput {
   status: SongRequestStatusInputStatus;
 }
 
+export type DmcaReportStatus =
+  (typeof DmcaReportStatus)[keyof typeof DmcaReportStatus];
+
+export const DmcaReportStatus = {
+  pending: "pending",
+  in_review: "in_review",
+  removed: "removed",
+  rejected: "rejected",
+} as const;
+
+export interface DmcaReport {
+  id: string;
+  songId?: string | null;
+  songSlug?: string | null;
+  songTitle?: string | null;
+  songArtist?: string | null;
+  reporterName: string;
+  reporterEmail: string;
+  reporterRole?: string | null;
+  rightsHolder?: string | null;
+  originalUrl?: string | null;
+  description: string;
+  swornStatement?: string;
+  status: DmcaReportStatus;
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DmcaReportInput {
+  /** @maxLength 250 */
+  songSlug?: string | null;
+  /** @maxLength 250 */
+  songTitle?: string | null;
+  /** @maxLength 250 */
+  songArtist?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  reporterName: string;
+  /**
+   * @minLength 3
+   * @maxLength 200
+   */
+  reporterEmail: string;
+  /** @maxLength 200 */
+  reporterRole?: string | null;
+  /** @maxLength 200 */
+  rightsHolder?: string | null;
+  /** @maxLength 1000 */
+  originalUrl?: string | null;
+  /**
+   * @minLength 10
+   * @maxLength 4000
+   */
+  description: string;
+  swornStatement: boolean;
+}
+
+export type DmcaReportStatusInputStatus =
+  (typeof DmcaReportStatusInputStatus)[keyof typeof DmcaReportStatusInputStatus];
+
+export const DmcaReportStatusInputStatus = {
+  pending: "pending",
+  in_review: "in_review",
+  removed: "removed",
+  rejected: "rejected",
+} as const;
+
+export interface DmcaReportStatusInput {
+  status: DmcaReportStatusInputStatus;
+  /** @maxLength 2000 */
+  adminNote?: string | null;
+}
+
 export type ListSongsParams = {
   search?: string;
   artist?: string;
@@ -532,5 +667,20 @@ export const ListSongRequestsStatus = {
   pending: "pending",
   in_progress: "in_progress",
   fulfilled: "fulfilled",
+  rejected: "rejected",
+} as const;
+
+export type ListDmcaReportsParams = {
+  status?: ListDmcaReportsStatus;
+};
+
+export type ListDmcaReportsStatus =
+  (typeof ListDmcaReportsStatus)[keyof typeof ListDmcaReportsStatus];
+
+export const ListDmcaReportsStatus = {
+  all: "all",
+  pending: "pending",
+  in_review: "in_review",
+  removed: "removed",
   rejected: "rejected",
 } as const;

@@ -36,6 +36,15 @@ export type AuthConfig = {
   adminPasswordHash: string;
 };
 
+export type SafetyConfig = {
+  snippetMode: "off" | "auto" | "always";
+  snippetMaxLines: number;
+  noindexUnverified: boolean;
+  dmcaContactEmail: string;
+  dmcaContactName: string;
+  autoTakedownOnRemoved: boolean;
+};
+
 export type AppSettings = {
   siteName: string;
   siteTagline: string;
@@ -66,6 +75,7 @@ export type AppSettings = {
   ads: AdsConfig;
   integrations: IntegrationsConfig;
   auth: AuthConfig;
+  safety: SafetyConfig;
 };
 
 const defaultSlots: Record<string, AdSlotConfig> = AD_SLOT_NAMES.reduce(
@@ -118,6 +128,14 @@ export const defaultSettings: AppSettings = {
   },
   auth: {
     adminPasswordHash: "",
+  },
+  safety: {
+    snippetMode: "auto",
+    snippetMaxLines: 8,
+    noindexUnverified: true,
+    dmcaContactEmail: "",
+    dmcaContactName: "",
+    autoTakedownOnRemoved: true,
   },
 };
 
@@ -175,6 +193,31 @@ function normalizeAuth(input: unknown): AuthConfig {
   };
 }
 
+function normalizeSafety(input: unknown): SafetyConfig {
+  const base = defaultSettings.safety;
+  if (!input || typeof input !== "object") return base;
+  const s = input as Partial<SafetyConfig>;
+  const mode = s.snippetMode;
+  return {
+    snippetMode:
+      mode === "off" || mode === "auto" || mode === "always" ? mode : base.snippetMode,
+    snippetMaxLines:
+      typeof s.snippetMaxLines === "number" && Number.isFinite(s.snippetMaxLines)
+        ? Math.max(1, Math.min(40, Math.floor(s.snippetMaxLines)))
+        : base.snippetMaxLines,
+    noindexUnverified:
+      typeof s.noindexUnverified === "boolean" ? s.noindexUnverified : base.noindexUnverified,
+    dmcaContactEmail:
+      typeof s.dmcaContactEmail === "string" ? s.dmcaContactEmail : base.dmcaContactEmail,
+    dmcaContactName:
+      typeof s.dmcaContactName === "string" ? s.dmcaContactName : base.dmcaContactName,
+    autoTakedownOnRemoved:
+      typeof s.autoTakedownOnRemoved === "boolean"
+        ? s.autoTakedownOnRemoved
+        : base.autoTakedownOnRemoved,
+  };
+}
+
 /**
  * Returns the raw settings object including unmasked secrets.
  * NEVER expose this directly to public/unauthenticated routes.
@@ -196,6 +239,7 @@ export async function getSettings(): Promise<AppSettings> {
       ads: normalizeAds(parsed.ads),
       integrations: normalizeIntegrations(parsed.integrations),
       auth: normalizeAuth(parsed.auth),
+      safety: normalizeSafety(parsed.safety),
     };
   } catch {
     return defaultSettings;
@@ -260,6 +304,7 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
     ads: patch.ads ? normalizeAds(patch.ads) : current.ads,
     integrations: reconcileIntegrations(current.integrations, patch.integrations),
     auth: reconcileAuth(current.auth, patch.auth),
+    safety: patch.safety ? normalizeSafety({ ...current.safety, ...patch.safety }) : current.safety,
   };
   await db
     .insert(settingsTable)

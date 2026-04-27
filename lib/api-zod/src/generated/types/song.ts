@@ -5,6 +5,7 @@
  * Lirik CMS API
  * OpenAPI spec version: 0.1.0
  */
+import type { SongLicenseStatus } from "./songLicenseStatus";
 import type { SongStatus } from "./songStatus";
 
 export interface Song {
@@ -26,6 +27,13 @@ export interface Song {
   focusKeyword?: string | null;
   tags: string[];
   language: string;
+  /** Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown) */
+  licenseSource: string;
+  licenseStatus: SongLicenseStatus;
+  licenseSourceUrl?: string | null;
+  licenseNote?: string | null;
+  /** True jika server memotong lirik karena snippet mode */
+  lyricsTruncated: boolean;
   status: SongStatus;
   publishedAt?: Date | null;
   scheduledAt?: Date | null;

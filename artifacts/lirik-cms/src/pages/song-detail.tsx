@@ -23,6 +23,7 @@ import {
   Calendar,
   Hash,
   Info,
+  ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -89,12 +90,25 @@ export default function SongDetail() {
 
   const faqSchema = faqItems.length > 0 ? buildFaqJsonLd(faqItems) : null;
 
+  const licenseStatus = (song as any)?.licenseStatus as
+    | "verified"
+    | "unverified"
+    | "licensed"
+    | "removed"
+    | undefined;
+  const safety = (settings as any)?.safety;
+  const shouldNoindex =
+    !!song &&
+    (licenseStatus === "removed" ||
+      (safety?.noindexUnverified !== false && licenseStatus === "unverified"));
+
   useSeo({
     title: pageTitle,
     siteName: siteName(settings),
     description: pageDescription,
     image: song?.coverImage || undefined,
     type: "article",
+    noindex: shouldNoindex,
     keywords: song
       ? [song.title, song.artist, ...(song.tags || []), "lirik lagu", `lirik ${song.title}`, `lirik ${song.artist}`].filter(
           Boolean,
@@ -246,7 +260,41 @@ export default function SongDetail() {
           <AdSlot name="song_top" />
 
           {/* Lyrics Content */}
-          <LyricsWithChords html={song.lyrics} />
+          {licenseStatus === "removed" ? (
+            <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 md:p-8">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="font-semibold mb-1">Lirik tidak tersedia</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Lirik lagu ini telah dihapus karena permintaan pemilik hak cipta.
+                    Bila Anda merasa ini keliru, silakan hubungi kami melalui{" "}
+                    <Link href="/dmca" className="text-primary underline underline-offset-4">
+                      halaman DMCA
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <LyricsWithChords html={song.lyrics} />
+              {(song as any).lyricsTruncated && (
+                <div className="rounded-xl border bg-muted/40 p-4 text-sm text-muted-foreground flex items-start gap-3">
+                  <ShieldAlert className="w-4 h-4 mt-0.5 text-amber-600 shrink-0" />
+                  <div>
+                    Hanya cuplikan singkat lirik yang ditampilkan karena lisensinya belum
+                    diverifikasi. Hubungi kami via{" "}
+                    <Link href="/dmca" className="text-primary underline underline-offset-4">
+                      halaman DMCA
+                    </Link>
+                    {" "}jika Anda pemilik hak cipta.
+                  </div>
+                </div>
+              )}
+            </>
+          )}
 
           <AdSlot name="song_after_lyrics" />
 

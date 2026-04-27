@@ -13,9 +13,21 @@ import {
   DeleteSongParams,
 } from "@workspace/api-zod";
 import { buildSongSlug, slugify } from "../lib/slug";
-import { toSongDto, toSongSummary } from "../lib/songSerializer";
+import { toSongDto, toSongSummary, type SnippetOptions } from "../lib/songSerializer";
 import { requireAuth } from "../middlewares/requireAuth";
 import { publicCache } from "../middlewares/cache";
+import { getSettings } from "../lib/settings";
+import { getAdminUserId } from "../lib/auth";
+
+async function publicSnippetOptions(licenseStatus: string | null | undefined): Promise<SnippetOptions | undefined> {
+  const settings = await getSettings();
+  const mode = settings.safety.snippetMode;
+  if (mode === "off") return undefined;
+  if (mode === "always") return { truncate: true, maxLines: settings.safety.snippetMaxLines };
+  // auto: truncate when not verified/licensed
+  if (licenseStatus === "verified" || licenseStatus === "licensed") return undefined;
+  return { truncate: true, maxLines: settings.safety.snippetMaxLines };
+}
 
 const router: IRouter = Router();
 
@@ -88,7 +100,12 @@ router.post("/songs", requireAuth, async (req, res) => {
   const baseSlug = body.slug && body.slug.length > 0 ? slugify(body.slug) : buildSongSlug(body.title, body.artist);
   const slug = await ensureUniqueSlug(baseSlug);
   const artistSlug = slugify(body.artist);
-  const status = body.status ?? "draft";
+  let status = body.status ?? "draft";
+  const licenseStatus = body.licenseStatus ?? "unverified";
+  if (licenseStatus === "removed") {
+    const settings = await getSettings();
+    if (settings.safety.autoTakedownOnRemoved) status = "draft";
+  }
   const publishedAt = status === "published" ? body.publishedAt ?? new Date() : body.publishedAt ?? null;
   const inserted = await db
     .insert(songsTable)
@@ -109,6 +126,10 @@ router.post("/songs", requireAuth, async (req, res) => {
       focusKeyword: body.focusKeyword ?? null,
       tags: body.tags ?? [],
       language: body.language ?? "id",
+      licenseSource: body.licenseSource ?? "unknown",
+      licenseStatus,
+      licenseSourceUrl: body.licenseSourceUrl ?? null,
+      licenseNote: body.licenseNote ?? null,
       status,
       publishedAt,
       scheduledAt: body.scheduledAt ?? null,
@@ -124,7 +145,10 @@ router.get("/songs/by-slug/:slug", publicCache(120, 600), async (req, res) => {
     res.status(404).json({ error: "Not found" });
     return;
   }
-  res.json(toSongDto(rows[0]!));
+  const row = rows[0]!;
+  const isAdmin = Boolean(getAdminUserId(req));
+  const opts = isAdmin ? undefined : await publicSnippetOptions(row.licenseStatus);
+  res.json(toSongDto(row, opts));
 });
 
 router.get("/songs/:id/related", publicCache(300, 600), async (req, res) => {
@@ -197,7 +221,10 @@ router.get("/songs/:id", publicCache(60, 300), async (req, res) => {
     res.status(404).json({ error: "Not found" });
     return;
   }
-  res.json(toSongDto(rows[0]!));
+  const row = rows[0]!;
+  const isAdmin = Boolean(getAdminUserId(req));
+  const opts = isAdmin ? undefined : await publicSnippetOptions(row.licenseStatus);
+  res.json(toSongDto(row, opts));
 });
 
 router.put("/songs/:id", requireAuth, async (req, res) => {
@@ -212,7 +239,12 @@ router.put("/songs/:id", requireAuth, async (req, res) => {
   const wantSlug =
     body.slug && body.slug.length > 0 ? slugify(body.slug) : buildSongSlug(body.title, body.artist);
   const slug = wantSlug !== current.slug ? await ensureUniqueSlug(wantSlug, id) : current.slug;
-  const status = body.status ?? current.status;
+  let status = body.status ?? current.status;
+  const licenseStatus = body.licenseStatus ?? current.licenseStatus ?? "unverified";
+  if (licenseStatus === "removed") {
+    const settings = await getSettings();
+    if (settings.safety.autoTakedownOnRemoved) status = "draft";
+  }
   const publishedAt =
     status === "published" && !current.publishedAt
       ? body.publishedAt ?? new Date()
@@ -237,6 +269,10 @@ router.put("/songs/:id", requireAuth, async (req, res) => {
       focusKeyword: body.focusKeyword ?? null,
       tags: body.tags ?? [],
       language: body.language ?? current.language,
+      licenseSource: body.licenseSource ?? current.licenseSource ?? "unknown",
+      licenseStatus,
+      licenseSourceUrl: body.licenseSourceUrl ?? null,
+      licenseNote: body.licenseNote ?? null,
       status,
       publishedAt,
       scheduledAt: body.scheduledAt ?? null,

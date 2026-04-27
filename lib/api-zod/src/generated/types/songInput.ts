@@ -5,6 +5,7 @@
  * Lirik CMS API
  * OpenAPI spec version: 0.1.0
  */
+import type { SongInputLicenseStatus } from "./songInputLicenseStatus";
 import type { SongInputStatus } from "./songInputStatus";
 
 export interface SongInput {
@@ -27,6 +28,10 @@ export interface SongInput {
   focusKeyword?: string | null;
   tags?: string[];
   language?: string | null;
+  licenseSource?: string | null;
+  licenseStatus?: SongInputLicenseStatus;
+  licenseSourceUrl?: string | null;
+  licenseNote?: string | null;
   status?: SongInputStatus;
   publishedAt?: Date | null;
   scheduledAt?: Date | null;

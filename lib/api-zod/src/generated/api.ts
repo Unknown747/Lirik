@@ -140,6 +140,12 @@ export const CreateSongBody = zod.object({
   focusKeyword: zod.string().nullish(),
   tags: zod.array(zod.string()).optional(),
   language: zod.string().nullish(),
+  licenseSource: zod.string().nullish(),
+  licenseStatus: zod
+    .enum(["verified", "unverified", "licensed", "removed"])
+    .nullish(),
+  licenseSourceUrl: zod.string().nullish(),
+  licenseNote: zod.string().nullish(),
   status: zod.enum(["draft", "published", "scheduled"]).optional(),
   publishedAt: zod.coerce.date().nullish(),
   scheduledAt: zod.coerce.date().nullish(),
@@ -167,6 +173,17 @@ export const GetSongResponse = zod.object({
   focusKeyword: zod.string().nullish(),
   tags: zod.array(zod.string()),
   language: zod.string(),
+  licenseSource: zod
+    .string()
+    .describe(
+      "Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown)",
+    ),
+  licenseStatus: zod.enum(["verified", "unverified", "licensed", "removed"]),
+  licenseSourceUrl: zod.string().nullish(),
+  licenseNote: zod.string().nullish(),
+  lyricsTruncated: zod
+    .boolean()
+    .describe("True jika server memotong lirik karena snippet mode"),
   status: zod.enum(["draft", "published", "scheduled"]),
   publishedAt: zod.coerce.date().nullish(),
   scheduledAt: zod.coerce.date().nullish(),
@@ -195,6 +212,12 @@ export const UpdateSongBody = zod.object({
   focusKeyword: zod.string().nullish(),
   tags: zod.array(zod.string()).optional(),
   language: zod.string().nullish(),
+  licenseSource: zod.string().nullish(),
+  licenseStatus: zod
+    .enum(["verified", "unverified", "licensed", "removed"])
+    .nullish(),
+  licenseSourceUrl: zod.string().nullish(),
+  licenseNote: zod.string().nullish(),
   status: zod.enum(["draft", "published", "scheduled"]).optional(),
   publishedAt: zod.coerce.date().nullish(),
   scheduledAt: zod.coerce.date().nullish(),
@@ -218,6 +241,17 @@ export const UpdateSongResponse = zod.object({
   focusKeyword: zod.string().nullish(),
   tags: zod.array(zod.string()),
   language: zod.string(),
+  licenseSource: zod
+    .string()
+    .describe(
+      "Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown)",
+    ),
+  licenseStatus: zod.enum(["verified", "unverified", "licensed", "removed"]),
+  licenseSourceUrl: zod.string().nullish(),
+  licenseNote: zod.string().nullish(),
+  lyricsTruncated: zod
+    .boolean()
+    .describe("True jika server memotong lirik karena snippet mode"),
   status: zod.enum(["draft", "published", "scheduled"]),
   publishedAt: zod.coerce.date().nullish(),
   scheduledAt: zod.coerce.date().nullish(),
@@ -252,6 +286,17 @@ export const GetSongBySlugResponse = zod.object({
   focusKeyword: zod.string().nullish(),
   tags: zod.array(zod.string()),
   language: zod.string(),
+  licenseSource: zod
+    .string()
+    .describe(
+      "Asal lirik (original, licensed, user-submitted, genius, musixmatch, lyrics-ovh, other, unknown)",
+    ),
+  licenseStatus: zod.enum(["verified", "unverified", "licensed", "removed"]),
+  licenseSourceUrl: zod.string().nullish(),
+  licenseNote: zod.string().nullish(),
+  lyricsTruncated: zod
+    .boolean()
+    .describe("True jika server memotong lirik karena snippet mode"),
   status: zod.enum(["draft", "published", "scheduled"]),
   publishedAt: zod.coerce.date().nullish(),
   scheduledAt: zod.coerce.date().nullish(),
@@ -473,6 +518,28 @@ export const GetSettingsResponse = zod.object({
     geniusApiKey: zod.string().optional(),
     musixmatchApiKey: zod.string().optional(),
   }),
+  safety: zod.object({
+    snippetMode: zod
+      .enum(["off", "auto", "always"])
+      .describe(
+        "off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong",
+      ),
+    snippetMaxLines: zod
+      .number()
+      .describe("Jumlah baris lirik maksimal saat dipotong"),
+    noindexUnverified: zod
+      .boolean()
+      .describe(
+        "Tambahkan noindex untuk lagu dengan license_status = unverified",
+      ),
+    dmcaContactEmail: zod.string(),
+    dmcaContactName: zod.string(),
+    autoTakedownOnRemoved: zod
+      .boolean()
+      .describe(
+        "Otomatis ubah status lagu jadi draft ketika license_status = removed",
+      ),
+  }),
 });
 
 export const UpdateSettingsBody = zod.object({
@@ -523,6 +590,30 @@ export const UpdateSettingsBody = zod.object({
       musixmatchApiKey: zod.string().optional(),
     })
     .optional(),
+  safety: zod
+    .object({
+      snippetMode: zod
+        .enum(["off", "auto", "always"])
+        .describe(
+          "off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong",
+        ),
+      snippetMaxLines: zod
+        .number()
+        .describe("Jumlah baris lirik maksimal saat dipotong"),
+      noindexUnverified: zod
+        .boolean()
+        .describe(
+          "Tambahkan noindex untuk lagu dengan license_status = unverified",
+        ),
+      dmcaContactEmail: zod.string(),
+      dmcaContactName: zod.string(),
+      autoTakedownOnRemoved: zod
+        .boolean()
+        .describe(
+          "Otomatis ubah status lagu jadi draft ketika license_status = removed",
+        ),
+    })
+    .optional(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -568,6 +659,28 @@ export const UpdateSettingsResponse = zod.object({
     openaiBaseUrl: zod.string(),
     geniusApiKey: zod.string().optional(),
     musixmatchApiKey: zod.string().optional(),
+  }),
+  safety: zod.object({
+    snippetMode: zod
+      .enum(["off", "auto", "always"])
+      .describe(
+        "off=tampilkan lirik penuh; auto=potong jika lisensi belum verified; always=selalu potong",
+      ),
+    snippetMaxLines: zod
+      .number()
+      .describe("Jumlah baris lirik maksimal saat dipotong"),
+    noindexUnverified: zod
+      .boolean()
+      .describe(
+        "Tambahkan noindex untuk lagu dengan license_status = unverified",
+      ),
+    dmcaContactEmail: zod.string(),
+    dmcaContactName: zod.string(),
+    autoTakedownOnRemoved: zod
+      .boolean()
+      .describe(
+        "Otomatis ubah status lagu jadi draft ketika license_status = removed",
+      ),
   }),
 });
 
@@ -787,6 +900,117 @@ export const UpdateSongRequestStatusResponse = zod.object({
 });
 
 export const DeleteSongRequestParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary List DMCA reports (admin)
+ */
+export const ListDmcaReportsQueryParams = zod.object({
+  status: zod
+    .enum(["all", "pending", "in_review", "removed", "rejected"])
+    .optional(),
+});
+
+export const ListDmcaReportsResponseItem = zod.object({
+  id: zod.string(),
+  songId: zod.string().nullish(),
+  songSlug: zod.string().nullish(),
+  songTitle: zod.string().nullish(),
+  songArtist: zod.string().nullish(),
+  reporterName: zod.string(),
+  reporterEmail: zod.string(),
+  reporterRole: zod.string().nullish(),
+  rightsHolder: zod.string().nullish(),
+  originalUrl: zod.string().nullish(),
+  description: zod.string(),
+  swornStatement: zod.string().optional(),
+  status: zod.enum(["pending", "in_review", "removed", "rejected"]),
+  adminNote: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListDmcaReportsResponse = zod.array(ListDmcaReportsResponseItem);
+
+/**
+ * @summary Submit a DMCA / copyright report
+ */
+export const createDmcaReportBodySongSlugMax = 250;
+
+export const createDmcaReportBodySongTitleMax = 250;
+
+export const createDmcaReportBodySongArtistMax = 250;
+
+export const createDmcaReportBodyReporterNameMax = 200;
+
+export const createDmcaReportBodyReporterEmailMin = 3;
+export const createDmcaReportBodyReporterEmailMax = 200;
+
+export const createDmcaReportBodyReporterRoleMax = 200;
+
+export const createDmcaReportBodyRightsHolderMax = 200;
+
+export const createDmcaReportBodyOriginalUrlMax = 1000;
+
+export const createDmcaReportBodyDescriptionMin = 10;
+export const createDmcaReportBodyDescriptionMax = 4000;
+
+export const CreateDmcaReportBody = zod.object({
+  songSlug: zod.string().max(createDmcaReportBodySongSlugMax).nullish(),
+  songTitle: zod.string().max(createDmcaReportBodySongTitleMax).nullish(),
+  songArtist: zod.string().max(createDmcaReportBodySongArtistMax).nullish(),
+  reporterName: zod.string().min(1).max(createDmcaReportBodyReporterNameMax),
+  reporterEmail: zod
+    .string()
+    .min(createDmcaReportBodyReporterEmailMin)
+    .max(createDmcaReportBodyReporterEmailMax),
+  reporterRole: zod.string().max(createDmcaReportBodyReporterRoleMax).nullish(),
+  rightsHolder: zod.string().max(createDmcaReportBodyRightsHolderMax).nullish(),
+  originalUrl: zod.string().max(createDmcaReportBodyOriginalUrlMax).nullish(),
+  description: zod
+    .string()
+    .min(createDmcaReportBodyDescriptionMin)
+    .max(createDmcaReportBodyDescriptionMax),
+  swornStatement: zod.boolean(),
+});
+
+/**
+ * @summary Update DMCA report status (admin)
+ */
+export const UpdateDmcaReportStatusParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const updateDmcaReportStatusBodyAdminNoteMax = 2000;
+
+export const UpdateDmcaReportStatusBody = zod.object({
+  status: zod.enum(["pending", "in_review", "removed", "rejected"]),
+  adminNote: zod.string().max(updateDmcaReportStatusBodyAdminNoteMax).nullish(),
+});
+
+export const UpdateDmcaReportStatusResponse = zod.object({
+  id: zod.string(),
+  songId: zod.string().nullish(),
+  songSlug: zod.string().nullish(),
+  songTitle: zod.string().nullish(),
+  songArtist: zod.string().nullish(),
+  reporterName: zod.string(),
+  reporterEmail: zod.string(),
+  reporterRole: zod.string().nullish(),
+  rightsHolder: zod.string().nullish(),
+  originalUrl: zod.string().nullish(),
+  description: zod.string(),
+  swornStatement: zod.string().optional(),
+  status: zod.enum(["pending", "in_review", "removed", "rejected"]),
+  adminNote: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete DMCA report (admin)
+ */
+export const DeleteDmcaReportParams = zod.object({
   id: zod.coerce.string(),
 });
 
