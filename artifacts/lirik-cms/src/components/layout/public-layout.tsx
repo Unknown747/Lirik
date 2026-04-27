@@ -79,8 +79,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background font-sans">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4 md:px-6 max-w-6xl mx-auto">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/92 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 shadow-sm shadow-black/[0.04] dark:shadow-black/20">
+        <div className="container flex h-14 md:h-[60px] items-center justify-between px-4 md:px-6 max-w-6xl mx-auto">
           <div className="flex items-center gap-2">
             <Sheet>
               <SheetTrigger asChild>
@@ -89,31 +89,48 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                   <span className="sr-only">Toggle menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-[300px] sm:w-[400px]">
-                <nav className="flex flex-col gap-4 mt-8">
-                  <Link href="/" className="text-lg font-medium">Beranda</Link>
-                  <Link href="/about" className="text-lg font-medium">Tentang Kami</Link>
-                  <Link href="/privacy" className="text-lg font-medium">Privasi</Link>
+              <SheetContent side="left" className="w-[280px] sm:w-[340px]">
+                <div className="flex items-center gap-2 mb-8 mt-2">
+                  <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
+                    <Music className="h-4 w-4" />
+                  </div>
+                  <span className="font-bold text-lg font-serif italic">{siteNameText}</span>
+                </div>
+                <nav className="flex flex-col gap-1">
+                  {[
+                    { href: "/", label: "Beranda" },
+                    { href: "/search", label: "Cari Lagu" },
+                    { href: "/about", label: "Tentang Kami" },
+                    { href: "/privacy", label: "Kebijakan Privasi" },
+                  ].map(({ href, label }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="flex items-center px-3 py-2.5 rounded-lg text-base font-medium hover:bg-muted transition-colors"
+                    >
+                      {label}
+                    </Link>
+                  ))}
                 </nav>
               </SheetContent>
             </Sheet>
 
-            <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-              <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
-                <Music className="h-5 w-5" />
+            <Link href="/" className="flex items-center gap-2 group transition-opacity hover:opacity-90">
+              <div className="bg-primary text-primary-foreground p-1.5 rounded-lg shadow-sm group-hover:shadow transition-shadow">
+                <Music className="h-4 w-4" />
               </div>
-              <span className="font-bold text-xl tracking-tight hidden sm:inline-block font-serif italic">{siteNameText}</span>
+              <span className="font-bold text-[1.15rem] tracking-tight font-serif italic">{siteNameText}</span>
             </Link>
           </div>
 
-          <div className="flex-1 max-w-md px-4 mx-auto hidden md:block">
+          <div className="flex-1 max-w-sm px-4 mx-auto hidden md:block">
             <form onSubmit={handleSearch} className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors duration-200" />
               <input
                 type="search"
                 name="q"
-                placeholder="Cari lirik lagu atau artis..."
-                className="w-full h-10 bg-muted/50 border-transparent focus:bg-background focus:border-primary rounded-full pl-10 pr-4 text-sm transition-all outline-none ring-0 shadow-none focus:ring-2 focus:ring-primary/20"
+                placeholder="Cari lagu atau artis..."
+                className="w-full h-9 bg-muted/60 border border-transparent focus:bg-background focus:border-primary/50 rounded-full pl-10 pr-4 text-sm transition-all duration-200 outline-none focus:ring-2 focus:ring-primary/15"
               />
             </form>
           </div>

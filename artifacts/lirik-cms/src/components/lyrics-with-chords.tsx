@@ -30,7 +30,11 @@ export function LyricsWithChords({ html }: LyricsWithChordsProps) {
   if (!hasChords) {
     return (
       <div
-        className="prose prose-lg dark:prose-invert max-w-none prose-headings:font-serif prose-headings:italic prose-a:text-primary hover:prose-a:text-primary/80 prose-p:leading-relaxed text-lg"
+        className="lyrics-body prose dark:prose-invert max-w-none
+          prose-headings:font-serif prose-headings:italic
+          prose-a:text-primary hover:prose-a:text-primary/80
+          prose-p:leading-[2.15] prose-p:mb-[1.6em]
+          prose-strong:text-foreground prose-strong:font-semibold"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -43,7 +47,7 @@ export function LyricsWithChords({ html }: LyricsWithChordsProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 p-3">
+      <div className="chord-toolbar">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Music2 className="h-4 w-4 text-primary" />
           <span>Nada</span>
@@ -128,7 +132,7 @@ export function LyricsWithChords({ html }: LyricsWithChordsProps) {
       </div>
 
       <pre
-        className="whitespace-pre-wrap break-words font-mono text-[15px] leading-7"
+        className="whitespace-pre-wrap break-words font-mono text-[16px] leading-[2.1] tracking-wide"
         data-testid="lyrics-content"
       >
         {parsed.map((line, idx) => {
@@ -137,7 +141,7 @@ export function LyricsWithChords({ html }: LyricsWithChordsProps) {
             if (text.trim().length === 0) return <Fragment key={idx}>{"\n"}</Fragment>;
             return (
               <Fragment key={idx}>
-                <span className="font-sans text-base">{text}</span>
+                <span className="font-lyric text-[17px]">{text}</span>
                 {"\n"}
               </Fragment>
             );
