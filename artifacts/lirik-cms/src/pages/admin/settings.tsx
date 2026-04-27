@@ -16,6 +16,41 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign } from "lucide-react";
+import { AdSlot, type AdSlotName } from "@/components/ad-slot";
+
+const AD_SLOTS: { name: AdSlotName; label: string; description: string }[] = [
+  { name: "header", label: "Header Banner", description: "Tampil di bawah header pada semua halaman." },
+  { name: "home_after_hero", label: "Home — Setelah Hero", description: "Tepat di bawah judul besar di beranda." },
+  { name: "home_in_grid", label: "Home — Tengah Grid Lagu", description: "Disisipkan di tengah daftar lagu beranda." },
+  { name: "song_top", label: "Halaman Lagu — Atas Konten", description: "Antara cover lagu dan lirik." },
+  { name: "song_after_lyrics", label: "Halaman Lagu — Setelah Lirik", description: "Sesudah teks lirik selesai." },
+  { name: "song_sidebar", label: "Halaman Lagu — Sidebar", description: "Di kolom kanan halaman lagu." },
+  { name: "song_bottom", label: "Halaman Lagu — Bawah", description: "Sebelum bagian komentar." },
+  { name: "footer", label: "Footer Banner", description: "Tampil di atas footer pada semua halaman." },
+];
+
+const adSlotConfigSchema = z.object({
+  enabled: z.boolean(),
+  html: z.string(),
+});
+
+const adsSchema = z.object({
+  enabled: z.boolean(),
+  demoMode: z.boolean(),
+  slots: z.record(adSlotConfigSchema),
+});
+
+const defaultAds = {
+  enabled: true,
+  demoMode: true,
+  slots: AD_SLOTS.reduce(
+    (acc, s) => {
+      acc[s.name] = { enabled: true, html: "" };
+      return acc;
+    },
+    {} as Record<string, { enabled: boolean; html: string }>,
+  ),
+};
 
 const settingsSchema = z.object({
   siteName: z.string().min(1, "Nama situs wajib diisi"),
@@ -46,6 +81,8 @@ const settingsSchema = z.object({
   
   adsenseEnabled: z.boolean(),
   adsenseSlot: z.string(),
+
+  ads: adsSchema,
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -82,6 +119,7 @@ export default function AdminSettings() {
       enabledLanguages: ["id"],
       adsenseEnabled: false,
       adsenseSlot: "",
+      ads: defaultAds,
     },
   });
 
@@ -111,6 +149,21 @@ export default function AdminSettings() {
         enabledLanguages: settings.enabledLanguages,
         adsenseEnabled: settings.adsenseEnabled,
         adsenseSlot: settings.adsenseSlot,
+        ads: {
+          enabled: settings.ads?.enabled ?? defaultAds.enabled,
+          demoMode: settings.ads?.demoMode ?? defaultAds.demoMode,
+          slots: AD_SLOTS.reduce(
+            (acc, s) => {
+              const v = settings.ads?.slots?.[s.name];
+              acc[s.name] = {
+                enabled: v?.enabled ?? true,
+                html: v?.html ?? "",
+              };
+              return acc;
+            },
+            {} as Record<string, { enabled: boolean; html: string }>,
+          ),
+        },
       });
     }
   }, [settings, form]);
@@ -489,20 +542,141 @@ export default function AdminSettings() {
               <TabsContent value="ads" className="space-y-4 outline-none">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Pengaturan Iklan</CardTitle>
-                    <CardDescription>Monetisasi situs Lirik CMS Anda.</CardDescription>
+                    <CardTitle>Pengaturan Iklan Global</CardTitle>
+                    <CardDescription>
+                      Aktifkan iklan situs dan pilih mode demo untuk pratinjau sebelum memasang kode iklan asli.
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-6">
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="ads.enabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Aktifkan Semua Iklan</FormLabel>
+                            <FormDescription>
+                              Master switch — jika dimatikan, tidak ada slot iklan yang ditampilkan.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="ads.demoMode"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Mode Demo</FormLabel>
+                            <FormDescription>
+                              Tampilkan placeholder iklan (kotak bertanda "Demo") sebagai pengganti kode iklan asli.
+                              Cocok untuk uji tata letak sebelum menempel script AdSense / iklan jaringan lain.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Spot Iklan</CardTitle>
+                    <CardDescription>
+                      Aktifkan/nonaktifkan masing-masing posisi iklan dan tempelkan kode iklan (HTML/JS) per slot.
+                      Saat Mode Demo aktif, kode iklan diabaikan dan placeholder ditampilkan.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {AD_SLOTS.map((slot) => (
+                      <div key={slot.name} className="rounded-lg border p-4 space-y-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="space-y-0.5">
+                            <div className="font-semibold">{slot.label}</div>
+                            <div className="text-xs text-muted-foreground">{slot.description}</div>
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70 mt-1">
+                              slot: {slot.name}
+                            </div>
+                          </div>
+                          <FormField
+                            control={form.control}
+                            name={`ads.slots.${slot.name}.enabled` as const}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Switch
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {form.watch(`ads.slots.${slot.name}.enabled` as const) && (
+                          <>
+                            <FormField
+                              control={form.control}
+                              name={`ads.slots.${slot.name}.html` as const}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Kode Iklan (HTML / JavaScript)</FormLabel>
+                                  <FormControl>
+                                    <Textarea
+                                      placeholder='Contoh: <script ...></script> atau <ins class="adsbygoogle" ...></ins>'
+                                      rows={4}
+                                      className="font-mono text-xs"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormDescription className="text-xs">
+                                    Tempel kode dari AdSense / Adstera / jaringan iklan lain. Akan disuntik apa adanya
+                                    saat Mode Demo dimatikan.
+                                  </FormDescription>
+                                </FormItem>
+                              )}
+                            />
+
+                            {form.watch("ads.enabled") && (
+                              <div className="pt-2 border-t border-dashed">
+                                <div className="text-[10px] uppercase tracking-wider text-muted-foreground/70 mb-2">
+                                  Pratinjau
+                                </div>
+                                <AdSlot name={slot.name} />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Google AdSense (Legacy)</CardTitle>
+                    <CardDescription>
+                      Kolom lama untuk satu slot AdSense. Anda boleh mengabaikannya — gunakan "Spot Iklan" di atas
+                      yang lebih fleksibel.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
                     <FormField
                       control={form.control}
                       name="adsenseEnabled"
                       render={({ field }) => (
                         <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                           <div className="space-y-0.5">
-                            <FormLabel className="text-base">Aktifkan Google AdSense</FormLabel>
-                            <FormDescription>
-                              Tampilkan iklan di halaman lirik.
-                            </FormDescription>
+                            <FormLabel className="text-base">Aktifkan AdSense Lama</FormLabel>
                           </div>
                           <FormControl>
                             <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -517,11 +691,10 @@ export default function AdminSettings() {
                         name="adsenseSlot"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Kode Iklan / Data-Ad-Slot</FormLabel>
+                            <FormLabel>Data-Ad-Slot</FormLabel>
                             <FormControl>
                               <Input placeholder="Misal: 1234567890" {...field} />
                             </FormControl>
-                            <FormDescription>Masukkan ID slot iklan AdSense Anda.</FormDescription>
                           </FormItem>
                         )}
                       />

@@ -33,6 +33,10 @@ export const songsTable = pgTable(
     artistIdx: index("songs_artist_idx").on(t.artistSlug),
     statusIdx: index("songs_status_idx").on(t.status),
     languageIdx: index("songs_language_idx").on(t.language),
+    publishedAtIdx: index("songs_published_at_idx").on(t.publishedAt),
+    createdAtIdx: index("songs_created_at_idx").on(t.createdAt),
+    viewsIdx: index("songs_views_idx").on(t.views),
+    genreIdx: index("songs_genre_idx").on(t.genre),
   }),
 );
 

@@ -169,6 +169,19 @@ export interface TaxonomyTerm {
   count: number;
 }
 
+export interface AdSlotConfig {
+  enabled: boolean;
+  html: string;
+}
+
+export type AdsSlots = { [key: string]: AdSlotConfig };
+
+export interface Ads {
+  enabled: boolean;
+  demoMode: boolean;
+  slots: AdsSlots;
+}
+
 export type SettingsThemeMode =
   (typeof SettingsThemeMode)[keyof typeof SettingsThemeMode];
 
@@ -202,6 +215,7 @@ export interface Settings {
   accentColor: string;
   adsenseEnabled: boolean;
   adsenseSlot: string;
+  ads: Ads;
 }
 
 export type SettingsInputThemeMode =
@@ -237,6 +251,7 @@ export interface SettingsInput {
   accentColor?: string;
   adsenseEnabled?: boolean;
   adsenseSlot?: string;
+  ads?: Ads;
 }
 
 export interface GenerateLyricsInput {

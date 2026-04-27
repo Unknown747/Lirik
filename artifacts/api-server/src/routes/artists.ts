@@ -3,10 +3,11 @@ import { db, songsTable } from "@workspace/db";
 import { eq, sql, desc, and } from "drizzle-orm";
 import { GetArtistDetailParams } from "@workspace/api-zod";
 import { toSongSummary } from "../lib/songSerializer";
+import { publicCache } from "../middlewares/cache";
 
 const router: IRouter = Router();
 
-router.get("/artists", async (_req, res) => {
+router.get("/artists", publicCache(300, 600), async (_req, res) => {
   const rows = await db
     .select({
       name: songsTable.artist,
@@ -22,7 +23,7 @@ router.get("/artists", async (_req, res) => {
   res.json(rows);
 });
 
-router.get("/artists/:slug", async (req, res) => {
+router.get("/artists/:slug", publicCache(120, 600), async (req, res) => {
   const { slug } = GetArtistDetailParams.parse(req.params);
   const songs = await db
     .select()

@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type RequestHandler } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import { clerkMiddleware } from "@clerk/express";
@@ -34,7 +34,22 @@ app.use(cors({ credentials: true, origin: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(clerkMiddleware());
+const hasClerk =
+  Boolean(process.env.CLERK_PUBLISHABLE_KEY) && Boolean(process.env.CLERK_SECRET_KEY);
+
+if (hasClerk) {
+  app.use(clerkMiddleware());
+} else {
+  logger.warn(
+    "Clerk env vars missing (CLERK_PUBLISHABLE_KEY/CLERK_SECRET_KEY). Auth-protected routes will return 401. Public reads still work.",
+  );
+  // Provide a safe no-op so getAuth(req) never throws downstream.
+  const noopAuth: RequestHandler = (req, _res, next) => {
+    (req as unknown as { auth?: unknown }).auth = { userId: null, sessionClaims: null };
+    next();
+  };
+  app.use(noopAuth);
+}
 
 app.use("/api", router);
 

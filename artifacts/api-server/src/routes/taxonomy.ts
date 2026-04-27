@@ -2,10 +2,11 @@ import { Router, type IRouter } from "express";
 import { db, songsTable } from "@workspace/db";
 import { sql, eq } from "drizzle-orm";
 import { slugify } from "../lib/slug";
+import { publicCache } from "../middlewares/cache";
 
 const router: IRouter = Router();
 
-router.get("/genres", async (_req, res) => {
+router.get("/genres", publicCache(600, 1200), async (_req, res) => {
   const rows = await db
     .select({ genre: songsTable.genre, count: sql<number>`count(*)::int` })
     .from(songsTable)
@@ -24,7 +25,7 @@ router.get("/genres", async (_req, res) => {
   res.json(items);
 });
 
-router.get("/tags", async (_req, res) => {
+router.get("/tags", publicCache(600, 1200), async (_req, res) => {
   const rows = await db.execute<{ tag: string; count: number }>(sql`
     select t.tag as tag, count(*)::int as count
     from ${songsTable}, jsonb_array_elements_text(${songsTable.tags}) as t(tag)

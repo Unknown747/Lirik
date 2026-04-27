@@ -5,6 +5,7 @@
  * Lirik CMS API
  * OpenAPI spec version: 0.1.0
  */
+import type { Ads } from "./ads";
 import type { SettingsThemeMode } from "./settingsThemeMode";
 
 export interface Settings {
@@ -31,4 +32,5 @@ export interface Settings {
   accentColor: string;
   adsenseEnabled: boolean;
   adsenseSlot: string;
+  ads: Ads;
 }

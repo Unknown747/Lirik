@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { CommentsSection } from "@/components/comments-section";
 import { SongRequestForm } from "@/components/song-request-form";
 import { LyricsWithChords } from "@/components/lyrics-with-chords";
+import { AdSlot } from "@/components/ad-slot";
 
 export default function SongDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -199,8 +200,12 @@ export default function SongDetail() {
             </div>
           </header>
 
+          <AdSlot name="song_top" />
+
           {/* Lyrics Content */}
           <LyricsWithChords html={song.lyrics} />
+
+          <AdSlot name="song_after_lyrics" />
 
           {/* Tags */}
           {song.tags && song.tags.length > 0 && (
@@ -246,12 +251,16 @@ export default function SongDetail() {
             </section>
           )}
 
+          <AdSlot name="song_bottom" />
+
           <CommentsSection songId={song.id} />
         </article>
 
         {/* Sidebar */}
         <aside className="space-y-8">
-          <div className="sticky top-24">
+          <div className="sticky top-24 space-y-8">
+            <AdSlot name="song_sidebar" />
+            <div>
             <h3 className="text-xl font-bold mb-6 border-b pb-2">Lagu Lain dari {song.artist}</h3>
             {relatedSongs && relatedSongs.length > 0 ? (
               <div className="space-y-4">
@@ -287,6 +296,7 @@ export default function SongDetail() {
                   </Button>
                 }
               />
+            </div>
             </div>
           </div>
         </aside>

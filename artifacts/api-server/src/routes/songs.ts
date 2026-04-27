@@ -15,10 +15,11 @@ import {
 import { buildSongSlug, slugify } from "../lib/slug";
 import { toSongDto, toSongSummary } from "../lib/songSerializer";
 import { requireAuth } from "../middlewares/requireAuth";
+import { publicCache } from "../middlewares/cache";
 
 const router: IRouter = Router();
 
-router.get("/songs", async (req, res) => {
+router.get("/songs", publicCache(60, 300), async (req, res) => {
   const params = ListSongsQueryParams.parse(req.query);
   const conditions = [] as ReturnType<typeof eq>[];
   if (params.search) {
@@ -116,7 +117,7 @@ router.post("/songs", requireAuth, async (req, res) => {
   res.status(201).json(toSongDto(inserted[0]!));
 });
 
-router.get("/songs/by-slug/:slug", async (req, res) => {
+router.get("/songs/by-slug/:slug", publicCache(120, 600), async (req, res) => {
   const { slug } = GetSongBySlugParams.parse(req.params);
   const rows = await db.select().from(songsTable).where(eq(songsTable.slug, slug)).limit(1);
   if (rows.length === 0) {
@@ -126,7 +127,7 @@ router.get("/songs/by-slug/:slug", async (req, res) => {
   res.json(toSongDto(rows[0]!));
 });
 
-router.get("/songs/:id/related", async (req, res) => {
+router.get("/songs/:id/related", publicCache(300, 600), async (req, res) => {
   const { id } = GetRelatedSongsParams.parse(req.params);
   const current = await db.select().from(songsTable).where(eq(songsTable.id, id)).limit(1);
   if (current.length === 0) {
@@ -173,7 +174,7 @@ router.post("/songs/:id/view", async (req, res) => {
   res.json({ views: updated[0]!.views });
 });
 
-router.get("/songs/:id", async (req, res) => {
+router.get("/songs/:id", publicCache(60, 300), async (req, res) => {
   const { id } = GetSongParams.parse(req.params);
   const rows = await db.select().from(songsTable).where(eq(songsTable.id, id)).limit(1);
   if (rows.length === 0) {

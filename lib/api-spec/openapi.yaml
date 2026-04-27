@@ -733,6 +733,24 @@ components:
         slug: { type: string }
         count: { type: integer }
 
+    AdSlotConfig:
+      type: object
+      required: [enabled, html]
+      properties:
+        enabled: { type: boolean }
+        html: { type: string }
+
+    Ads:
+      type: object
+      required: [enabled, demoMode, slots]
+      properties:
+        enabled: { type: boolean }
+        demoMode: { type: boolean }
+        slots:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/AdSlotConfig"
+
     Settings:
       type: object
       required:
@@ -760,6 +778,7 @@ components:
           accentColor,
           adsenseEnabled,
           adsenseSlot,
+          ads,
         ]
       properties:
         siteName: { type: string }
@@ -787,6 +806,8 @@ components:
         accentColor: { type: string }
         adsenseEnabled: { type: boolean }
         adsenseSlot: { type: string }
+        ads:
+          $ref: "#/components/schemas/Ads"
 
     SettingsInput:
       type: object
@@ -816,6 +837,8 @@ components:
         accentColor: { type: string }
         adsenseEnabled: { type: boolean }
         adsenseSlot: { type: string }
+        ads:
+          $ref: "#/components/schemas/Ads"
 
     GenerateLyricsInput:
       type: object

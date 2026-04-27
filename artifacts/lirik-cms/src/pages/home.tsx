@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Search, Music, ArrowRight, PlayCircle, Star, Send } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format-date";
 import { SongRequestForm } from "@/components/song-request-form";
+import { AdSlot } from "@/components/ad-slot";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -62,6 +63,8 @@ export default function Home() {
           </Button>
         </form>
       </section>
+
+      <AdSlot name="home_after_hero" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12 py-8">
         {/* Left Column: Latest & Popular */}

@@ -385,6 +385,17 @@ export const GetSettingsResponse = zod.object({
   accentColor: zod.string(),
   adsenseEnabled: zod.boolean(),
   adsenseSlot: zod.string(),
+  ads: zod.object({
+    enabled: zod.boolean(),
+    demoMode: zod.boolean(),
+    slots: zod.record(
+      zod.string(),
+      zod.object({
+        enabled: zod.boolean(),
+        html: zod.string(),
+      }),
+    ),
+  }),
 });
 
 export const UpdateSettingsBody = zod.object({
@@ -411,6 +422,19 @@ export const UpdateSettingsBody = zod.object({
   accentColor: zod.string().optional(),
   adsenseEnabled: zod.boolean().optional(),
   adsenseSlot: zod.string().optional(),
+  ads: zod
+    .object({
+      enabled: zod.boolean(),
+      demoMode: zod.boolean(),
+      slots: zod.record(
+        zod.string(),
+        zod.object({
+          enabled: zod.boolean(),
+          html: zod.string(),
+        }),
+      ),
+    })
+    .optional(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -437,6 +461,17 @@ export const UpdateSettingsResponse = zod.object({
   accentColor: zod.string(),
   adsenseEnabled: zod.boolean(),
   adsenseSlot: zod.string(),
+  ads: zod.object({
+    enabled: zod.boolean(),
+    demoMode: zod.boolean(),
+    slots: zod.record(
+      zod.string(),
+      zod.object({
+        enabled: zod.boolean(),
+        html: zod.string(),
+      }),
+    ),
+  }),
 });
 
 /**

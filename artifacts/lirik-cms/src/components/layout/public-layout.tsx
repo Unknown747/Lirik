@@ -4,6 +4,7 @@ import { Search, Music, Menu, LayoutDashboard, LogIn } from "lucide-react";
 import { Show } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { AdSlot } from "@/components/ad-slot";
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -92,9 +93,17 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
+      <div className="w-full max-w-6xl mx-auto px-4 md:px-6 pt-3">
+        <AdSlot name="header" />
+      </div>
+
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-10">
         {children}
       </main>
+
+      <div className="w-full max-w-6xl mx-auto px-4 md:px-6 pb-3">
+        <AdSlot name="footer" />
+      </div>
 
       <footer className="border-t bg-muted/20 mt-auto">
         <div className="container max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-12">

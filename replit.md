@@ -33,6 +33,9 @@ Monorepo with pnpm workspaces.
 - Song slug format: `judul-lagu-artis` via `buildSongSlug(title, artist)`. Uniqueness is enforced server-side with `-2`, `-3` suffixes.
 - Wouter route ordering matters: `/admin/*`, `/search`, `/artist/:slug`, `/about`, `/privacy`, `/sitemap` MUST come before the catch-all `/:slug` for song detail.
 - Settings stored in a single-row table id=1 with JSON config; defaults in `artifacts/api-server/src/lib/settings.ts`.
+- Ad system: settings.ads = { enabled, demoMode, slots[name] = { enabled, html } }. 8 named slots (header, home_after_hero, home_in_grid, song_top, song_after_lyrics, song_sidebar, song_bottom, footer). `<AdSlot name="..." />` reads settings; renders demo placeholder when demoMode is on, otherwise injects raw HTML.
+- Public read endpoints set Cache-Control via `publicCache(maxAge, swr)` middleware.
+- Clerk middleware mounts only when both CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY are set; otherwise the API still serves public reads, but auth-protected routes return 401.
 - AI: gpt-5.4 with `json_object` response_format for lyrics/info; gpt-image-1 1024x1024 for cover (returns data URL).
 - No emojis in UI.
 
@@ -41,6 +44,8 @@ Monorepo with pnpm workspaces.
 - `DATABASE_URL` — Postgres (Replit-provisioned).
 - `SESSION_SECRET` — already provided.
 - `AI_INTEGRATIONS_OPENAI_BASE_URL`, `AI_INTEGRATIONS_OPENAI_API_KEY` — provisioned via Replit AI Integrations.
+- `VITE_CLERK_PUBLISHABLE_KEY` (frontend) and `CLERK_PUBLISHABLE_KEY` (server, mirrored). External Clerk account.
+- `CLERK_SECRET_KEY` — required for server-side auth; admin write routes return 401 without it.
 
 ## Common commands
 

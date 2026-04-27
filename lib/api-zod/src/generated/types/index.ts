@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./ads";
+export * from "./adSlotConfig";
+export * from "./adsSlots";
 export * from "./artist";
 export * from "./artistDetail";
 export * from "./comment";
