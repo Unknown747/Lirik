@@ -42,6 +42,7 @@ import type {
   SitemapEntry,
   Song,
   SongInput,
+  SongLink,
   SongList,
   SongRequest,
   SongRequestInput,
@@ -1190,6 +1191,81 @@ export function useGetRelatedSongs<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetRelatedSongsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get all published songs for internal linking
+ */
+export const getGetSongLinkMapUrl = () => {
+  return `/api/songs/link-map`;
+};
+
+export const getSongLinkMap = async (
+  options?: RequestInit,
+): Promise<SongLink[]> => {
+  return customFetch<SongLink[]>(getGetSongLinkMapUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSongLinkMapQueryKey = () => {
+  return [`/api/songs/link-map`] as const;
+};
+
+export const getGetSongLinkMapQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSongLinkMap>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSongLinkMap>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSongLinkMapQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSongLinkMap>>> = ({
+    signal,
+  }) => getSongLinkMap({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSongLinkMap>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSongLinkMapQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSongLinkMap>>
+>;
+export type GetSongLinkMapQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all published songs for internal linking
+ */
+
+export function useGetSongLinkMap<
+  TData = Awaited<ReturnType<typeof getSongLinkMap>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSongLinkMap>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSongLinkMapQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

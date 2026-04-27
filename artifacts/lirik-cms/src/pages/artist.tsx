@@ -83,6 +83,21 @@ export default function ArtistDetail() {
   return (
     <PublicLayout>
       <div className="max-w-4xl mx-auto space-y-8">
+        {/* Breadcrumb */}
+        <nav className="flex text-sm text-muted-foreground" aria-label="Breadcrumb">
+          <ol className="inline-flex items-center space-x-1 md:space-x-3">
+            <li className="inline-flex items-center">
+              <Link href="/" className="hover:text-primary transition-colors">Beranda</Link>
+            </li>
+            <li aria-current="page">
+              <div className="flex items-center text-foreground font-medium">
+                <span className="mx-2 text-muted-foreground">/</span>
+                {artist.name}
+              </div>
+            </li>
+          </ol>
+        </nav>
+
         <section className="bg-muted/30 rounded-3xl p-8 md:p-12 border flex flex-col md:flex-row items-center gap-8">
           <div className="w-32 h-32 md:w-48 md:h-48 rounded-full overflow-hidden shrink-0 bg-background border-4 border-background shadow-xl">
             {artist.latestCover ? (

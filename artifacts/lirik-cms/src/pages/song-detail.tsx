@@ -5,12 +5,14 @@ import {
   useGetRelatedSongs,
   useTrackSongView,
   useGetSettings,
+  useGetSongLinkMap,
 } from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { useSeo } from "@/hooks/use-seo";
 import {
   buildSongJsonLd,
   buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
   pageUrl,
   siteName,
 } from "@/lib/seo";
@@ -37,7 +39,10 @@ export default function SongDetail() {
     query: { enabled: !!song?.id, queryKey: ["getRelatedSongs", song?.id] }
   });
   const { data: settings } = useGetSettings();
-  
+  const { data: linkMap } = useGetSongLinkMap({
+    query: { staleTime: 5 * 60 * 1000, queryKey: ["getSongLinkMap"] }
+  });
+
   const trackView = useTrackSongView();
 
   useEffect(() => {
@@ -45,6 +50,20 @@ export default function SongDetail() {
       trackView.mutate({ id: song.id });
     }
   }, [song?.id]);
+
+  useEffect(() => {
+    if (!song?.coverImage) return;
+    const existing = document.head.querySelector(`link[rel="preload"][data-song-cover]`);
+    if (existing) existing.remove();
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = song.coverImage;
+    link.setAttribute("data-song-cover", "true");
+    link.setAttribute("fetchpriority", "high");
+    document.head.appendChild(link);
+    return () => { link.remove(); };
+  }, [song?.coverImage]);
 
   const pageTitle = song
     ? `Lirik Lagu ${song.title} - ${song.artist}`
@@ -56,6 +75,20 @@ export default function SongDetail() {
       ? `Lirik dan makna lagu ${song.title} oleh ${song.artist}.`
       : undefined);
 
+  const faqItems = song
+    ? [
+        ...(song.meaning
+          ? [{ question: `Apa makna lagu ${song.title} oleh ${song.artist}?`, answer: song.meaning }]
+          : []),
+        ...(song.facts && song.facts.length > 0
+          ? [{ question: `Apa fakta menarik tentang lagu ${song.title}?`, answer: song.facts.join(" ") }]
+          : []),
+        { question: `Siapa yang menyanyikan lagu ${song.title}?`, answer: `Lagu ${song.title} dinyanyikan oleh ${song.artist}.` },
+      ]
+    : [];
+
+  const faqSchema = faqItems.length > 0 ? buildFaqJsonLd(faqItems) : null;
+
   useSeo({
     title: pageTitle,
     siteName: siteName(settings),
@@ -63,14 +96,14 @@ export default function SongDetail() {
     image: song?.coverImage || undefined,
     type: "article",
     keywords: song
-      ? [song.title, song.artist, ...(song.tags || []), "lirik lagu"].filter(
+      ? [song.title, song.artist, ...(song.tags || []), "lirik lagu", `lirik ${song.title}`, `lirik ${song.artist}`].filter(
           Boolean,
         ) as string[]
       : undefined,
     jsonLd:
       song && settings?.enableSchema !== false
         ? [
-            buildSongJsonLd(song),
+            buildSongJsonLd(song, settings),
             buildBreadcrumbJsonLd([
               { name: "Beranda", url: pageUrl(settings, "/") },
               {
@@ -82,6 +115,7 @@ export default function SongDetail() {
                 url: pageUrl(settings, `/${song.slug}`),
               },
             ]),
+            ...(faqSchema ? [faqSchema] : []),
           ]
         : undefined,
   });
@@ -154,7 +188,8 @@ export default function SongDetail() {
                   src={song.coverImage} 
                   alt={song.coverAlt || `Cover ${song.title}`} 
                   className="w-full h-full object-cover"
-                  loading={settings?.enableLazyLoad ? "lazy" : "eager"}
+                  loading="eager"
+                  fetchPriority="high"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-primary/20">
@@ -260,6 +295,39 @@ export default function SongDetail() {
           )}
 
           <AdSlot name="song_bottom" />
+
+          {/* Internal Links — Pencarian Terkait */}
+          {linkMap && linkMap.length > 0 && (() => {
+            const currentTags = new Set((song.tags || []).map(t => t.toLowerCase()));
+            const related = linkMap
+              .filter(s =>
+                s.slug !== song.slug &&
+                (
+                  (s.genre && s.genre === song.genre) ||
+                  (s.artistSlug === song.artistSlug) ||
+                  (s.tags && s.tags.some(t => currentTags.has(t.toLowerCase())))
+                )
+              )
+              .slice(0, 12);
+            if (related.length === 0) return null;
+            return (
+              <section className="pt-8 border-t mt-8">
+                <h3 className="text-lg font-bold mb-4">Pencarian Terkait</h3>
+                <div className="flex flex-wrap gap-2">
+                  {related.map(s => (
+                    <Link
+                      key={s.slug}
+                      href={`/${s.slug}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-muted hover:bg-primary/10 hover:text-primary transition-colors border border-muted-foreground/20"
+                    >
+                      <Music className="w-3 h-3 shrink-0" />
+                      {s.title} - {s.artist}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
 
           <CommentsSection songId={song.id} />
         </article>

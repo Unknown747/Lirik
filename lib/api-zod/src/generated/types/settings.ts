@@ -33,6 +33,9 @@ export interface Settings {
   accentColor: string;
   adsenseEnabled: boolean;
   adsenseSlot: string;
+  googleSiteVerification?: string;
+  googleAnalyticsId?: string;
+  googleTagManagerId?: string;
   ads: Ads;
   integrations: Integrations;
 }

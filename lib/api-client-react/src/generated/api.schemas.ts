@@ -257,6 +257,9 @@ export interface Settings {
   accentColor: string;
   adsenseEnabled: boolean;
   adsenseSlot: string;
+  googleSiteVerification?: string;
+  googleAnalyticsId?: string;
+  googleTagManagerId?: string;
   ads: Ads;
   integrations: Integrations;
 }
@@ -294,8 +297,20 @@ export interface SettingsInput {
   accentColor?: string;
   adsenseEnabled?: boolean;
   adsenseSlot?: string;
+  googleSiteVerification?: string;
+  googleAnalyticsId?: string;
+  googleTagManagerId?: string;
   ads?: Ads;
   integrations?: Integrations;
+}
+
+export interface SongLink {
+  slug: string;
+  title: string;
+  artist: string;
+  artistSlug: string;
+  genre?: string | null;
+  tags?: string[];
 }
 
 export interface GenerateLyricsInput {

@@ -271,6 +271,21 @@ paths:
                 items:
                   $ref: "#/components/schemas/SongSummary"
 
+  /songs/link-map:
+    get:
+      operationId: getSongLinkMap
+      tags: [songs]
+      summary: Get all published songs for internal linking
+      responses:
+        "200":
+          description: Song link map
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongLink"
+
   /artists:
     get:
       operationId: listArtists
@@ -955,6 +970,9 @@ components:
         accentColor: { type: string }
         adsenseEnabled: { type: boolean }
         adsenseSlot: { type: string }
+        googleSiteVerification: { type: string }
+        googleAnalyticsId: { type: string }
+        googleTagManagerId: { type: string }
         ads:
           $ref: "#/components/schemas/Ads"
         integrations:
@@ -988,10 +1006,26 @@ components:
         accentColor: { type: string }
         adsenseEnabled: { type: boolean }
         adsenseSlot: { type: string }
+        googleSiteVerification: { type: string }
+        googleAnalyticsId: { type: string }
+        googleTagManagerId: { type: string }
         ads:
           $ref: "#/components/schemas/Ads"
         integrations:
           $ref: "#/components/schemas/Integrations"
+
+    SongLink:
+      type: object
+      required: [slug, title, artist, artistSlug]
+      properties:
+        slug: { type: string }
+        title: { type: string }
+        artist: { type: string }
+        artistSlug: { type: string }
+        genre: { type: string, nullable: true }
+        tags:
+          type: array
+          items: { type: string }
 
     GenerateLyricsInput:
       type: object

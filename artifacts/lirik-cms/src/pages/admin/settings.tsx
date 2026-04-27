@@ -68,6 +68,9 @@ const settingsSchema = z.object({
   metaDescriptionTemplate: z.string(),
   enableSchema: z.boolean(),
   enableSitemap: z.boolean(),
+  googleSiteVerification: z.string(),
+  googleAnalyticsId: z.string(),
+  googleTagManagerId: z.string(),
   
   enableCache: z.boolean(),
   cacheTtlSeconds: z.coerce.number().min(0),
@@ -129,6 +132,9 @@ export default function AdminSettings() {
       enabledLanguages: ["id"],
       adsenseEnabled: false,
       adsenseSlot: "",
+      googleSiteVerification: "",
+      googleAnalyticsId: "",
+      googleTagManagerId: "",
       ads: defaultAds,
       integrations: {
         openaiApiKey: "",
@@ -165,6 +171,9 @@ export default function AdminSettings() {
         enabledLanguages: settings.enabledLanguages,
         adsenseEnabled: settings.adsenseEnabled,
         adsenseSlot: settings.adsenseSlot,
+        googleSiteVerification: (settings as any).googleSiteVerification ?? "",
+        googleAnalyticsId: (settings as any).googleAnalyticsId ?? "",
+        googleTagManagerId: (settings as any).googleTagManagerId ?? "",
         ads: {
           enabled: settings.ads?.enabled ?? defaultAds.enabled,
           demoMode: settings.ads?.demoMode ?? defaultAds.demoMode,
@@ -357,7 +366,7 @@ export default function AdminSettings() {
                             <div className="space-y-0.5">
                               <FormLabel className="text-base">Aktifkan Schema.org Markup</FormLabel>
                               <FormDescription>
-                                Menambahkan JSON-LD (MusicComposition) untuk membantu Google memahami data lirik.
+                                Menambahkan JSON-LD (MusicComposition + FAQ) untuk membantu Google memahami data lirik.
                               </FormDescription>
                             </div>
                             <FormControl>
@@ -380,6 +389,65 @@ export default function AdminSettings() {
                             <FormControl>
                               <Switch checked={field.value} onCheckedChange={field.onChange} />
                             </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t">
+                      <div>
+                        <h3 className="text-base font-semibold mb-1">Google Search Console</h3>
+                        <p className="text-sm text-muted-foreground mb-4">Verifikasi kepemilikan situs di Google.</p>
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="googleSiteVerification"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Kode Verifikasi Google</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="xxxxxxxxxxxxxxxxxxxx" />
+                            </FormControl>
+                            <FormDescription>
+                              Isi dengan kode dari Google Search Console (konten tag meta google-site-verification).
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-4 pt-4 border-t">
+                      <div>
+                        <h3 className="text-base font-semibold mb-1">Google Analytics & Tag Manager</h3>
+                        <p className="text-sm text-muted-foreground mb-4">Pantau trafik dan konversi situs Anda.</p>
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="googleAnalyticsId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Google Analytics 4 Measurement ID</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="G-XXXXXXXXXX" />
+                            </FormControl>
+                            <FormDescription>
+                              Temukan di Google Analytics: Admin → Data Streams → Web Stream.
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="googleTagManagerId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Google Tag Manager Container ID</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="GTM-XXXXXXX" />
+                            </FormControl>
+                            <FormDescription>
+                              Masukkan GTM-ID jika Anda menggunakan Google Tag Manager (opsional, prioritas lebih tinggi dari GA4).
+                            </FormDescription>
                           </FormItem>
                         )}
                       />

@@ -10,9 +10,9 @@ router.get("/stats", async (_req, res) => {
     db
       .select({
         total: sql<number>`count(*)::int`,
-        published: sql<number>`sum(case when status='published' then 1 else 0 end)::int`,
-        draft: sql<number>`sum(case when status='draft' then 1 else 0 end)::int`,
-        scheduled: sql<number>`sum(case when status='scheduled' then 1 else 0 end)::int`,
+        published: sql<number>`coalesce(sum(case when status='published' then 1 else 0 end),0)::int`,
+        draft: sql<number>`coalesce(sum(case when status='draft' then 1 else 0 end),0)::int`,
+        scheduled: sql<number>`coalesce(sum(case when status='scheduled' then 1 else 0 end),0)::int`,
         views: sql<number>`coalesce(sum(views),0)::int`,
         artists: sql<number>`count(distinct artist_slug)::int`,
       })

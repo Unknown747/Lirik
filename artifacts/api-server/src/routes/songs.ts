@@ -174,6 +174,22 @@ router.post("/songs/:id/view", async (req, res) => {
   res.json({ views: updated[0]!.views });
 });
 
+router.get("/songs/link-map", publicCache(600, 1800), async (req, res) => {
+  const rows = await db
+    .select({
+      slug: songsTable.slug,
+      title: songsTable.title,
+      artist: songsTable.artist,
+      artistSlug: songsTable.artistSlug,
+      genre: songsTable.genre,
+      tags: songsTable.tags,
+    })
+    .from(songsTable)
+    .where(eq(songsTable.status, "published"))
+    .orderBy(desc(songsTable.views));
+  res.json(rows);
+});
+
 router.get("/songs/:id", publicCache(60, 300), async (req, res) => {
   const { id } = GetSongParams.parse(req.params);
   const rows = await db.select().from(songsTable).where(eq(songsTable.id, id)).limit(1);

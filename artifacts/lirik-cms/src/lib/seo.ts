@@ -81,27 +81,64 @@ export function buildMusicGroupJsonLd(
   return obj;
 }
 
-export function buildSongJsonLd(song: {
-  title: string;
-  artist: string;
-  coverImage?: string | null;
-  metaDescription?: string | null;
-  publishedAt?: string | null;
-  createdAt: string;
-  genre?: string | null;
-}) {
+export function buildSongJsonLd(
+  song: {
+    title: string;
+    artist: string;
+    artistSlug?: string | null;
+    slug?: string;
+    coverImage?: string | null;
+    metaDescription?: string | null;
+    publishedAt?: string | null;
+    createdAt: string;
+    genre?: string | null;
+    year?: number | null;
+    language?: string | null;
+    tags?: string[] | null;
+  },
+  settings?: SiteSettings,
+) {
+  const origin = settings
+    ? siteOrigin(settings)
+    : typeof window !== "undefined"
+      ? window.location.origin
+      : "";
   const obj: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "MusicComposition",
     name: song.title,
-    composer: { "@type": "Person", name: song.artist },
+    composer: {
+      "@type": "MusicGroup",
+      name: song.artist,
+      ...(song.artistSlug ? { url: `${origin}/artist/${song.artistSlug}` } : {}),
+    },
     description:
       song.metaDescription || `Lirik lagu ${song.title} oleh ${song.artist}`,
     datePublished: song.publishedAt || song.createdAt,
+    inLanguage: song.language || "id",
   };
+  if (song.slug) obj.url = `${origin}/${song.slug}`;
   if (song.coverImage) obj.image = song.coverImage;
   if (song.genre) obj.genre = song.genre;
+  if (song.year) obj.dateCreated = String(song.year);
+  if (song.tags && song.tags.length > 0) obj.keywords = song.tags.join(", ");
   return obj;
+}
+
+export function buildFaqJsonLd(items: Array<{ question: string; answer: string }>) {
+  if (!items || items.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
 }
 
 export function buildCollectionPageJsonLd(opts: {

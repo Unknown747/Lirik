@@ -289,6 +289,19 @@ export const GetRelatedSongsResponseItem = zod.object({
 });
 export const GetRelatedSongsResponse = zod.array(GetRelatedSongsResponseItem);
 
+/**
+ * @summary Get all published songs for internal linking
+ */
+export const GetSongLinkMapResponseItem = zod.object({
+  slug: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  artistSlug: zod.string(),
+  genre: zod.string().nullish(),
+  tags: zod.array(zod.string()).optional(),
+});
+export const GetSongLinkMapResponse = zod.array(GetSongLinkMapResponseItem);
+
 export const ListArtistsResponseItem = zod.object({
   name: zod.string(),
   slug: zod.string(),
@@ -440,6 +453,9 @@ export const GetSettingsResponse = zod.object({
   accentColor: zod.string(),
   adsenseEnabled: zod.boolean(),
   adsenseSlot: zod.string(),
+  googleSiteVerification: zod.string().optional(),
+  googleAnalyticsId: zod.string().optional(),
+  googleTagManagerId: zod.string().optional(),
   ads: zod.object({
     enabled: zod.boolean(),
     demoMode: zod.boolean(),
@@ -483,6 +499,9 @@ export const UpdateSettingsBody = zod.object({
   accentColor: zod.string().optional(),
   adsenseEnabled: zod.boolean().optional(),
   adsenseSlot: zod.string().optional(),
+  googleSiteVerification: zod.string().optional(),
+  googleAnalyticsId: zod.string().optional(),
+  googleTagManagerId: zod.string().optional(),
   ads: zod
     .object({
       enabled: zod.boolean(),
@@ -530,6 +549,9 @@ export const UpdateSettingsResponse = zod.object({
   accentColor: zod.string(),
   adsenseEnabled: zod.boolean(),
   adsenseSlot: zod.string(),
+  googleSiteVerification: zod.string().optional(),
+  googleAnalyticsId: zod.string().optional(),
+  googleTagManagerId: zod.string().optional(),
   ads: zod.object({
     enabled: zod.boolean(),
     demoMode: zod.boolean(),

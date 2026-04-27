@@ -60,6 +60,9 @@ export type AppSettings = {
   accentColor: string;
   adsenseEnabled: boolean;
   adsenseSlot: string;
+  googleSiteVerification: string;
+  googleAnalyticsId: string;
+  googleTagManagerId: string;
   ads: AdsConfig;
   integrations: IntegrationsConfig;
   auth: AuthConfig;
@@ -99,6 +102,9 @@ export const defaultSettings: AppSettings = {
   accentColor: "#7c3aed",
   adsenseEnabled: false,
   adsenseSlot: "",
+  googleSiteVerification: "",
+  googleAnalyticsId: "",
+  googleTagManagerId: "",
   ads: {
     enabled: true,
     demoMode: true,

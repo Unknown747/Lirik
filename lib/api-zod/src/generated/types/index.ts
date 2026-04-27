@@ -46,6 +46,7 @@ export * from "./sitemapEntryType";
 export * from "./song";
 export * from "./songInput";
 export * from "./songInputStatus";
+export * from "./songLink";
 export * from "./songList";
 export * from "./songRequest";
 export * from "./songRequestInput";

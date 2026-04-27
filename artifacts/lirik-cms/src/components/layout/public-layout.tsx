@@ -1,14 +1,72 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Search, Music, Menu, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStatus } from "@/lib/auth";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { AdSlot } from "@/components/ad-slot";
+import { useGetSettings } from "@workspace/api-client-react";
+
+const SCRIPT_FLAG = "data-lirik-inject";
+
+function injectScript(id: string, src: string, attrs?: Record<string, string>) {
+  if (document.getElementById(id)) return;
+  const s = document.createElement("script");
+  s.id = id;
+  s.src = src;
+  s.async = true;
+  s.setAttribute(SCRIPT_FLAG, "true");
+  if (attrs) Object.entries(attrs).forEach(([k, v]) => s.setAttribute(k, v));
+  document.head.appendChild(s);
+}
+
+function injectInlineScript(id: string, content: string) {
+  if (document.getElementById(id)) return;
+  const s = document.createElement("script");
+  s.id = id;
+  s.setAttribute(SCRIPT_FLAG, "true");
+  s.textContent = content;
+  document.head.appendChild(s);
+}
+
+function upsertMetaName(name: string, content: string) {
+  let el = document.head.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null;
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute("name", name);
+    el.setAttribute(SCRIPT_FLAG, "true");
+    document.head.appendChild(el);
+  }
+  el.setAttribute("content", content);
+}
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const [, setLocation] = useLocation();
   const { data: authStatus } = useAuthStatus();
+  const { data: settings } = useGetSettings();
+
+  const siteNameText = settings?.siteName || "Lirik";
+  const gaId = (settings as any)?.googleAnalyticsId as string | undefined;
+  const gtmId = (settings as any)?.googleTagManagerId as string | undefined;
+  const verif = (settings as any)?.googleSiteVerification as string | undefined;
+
+  useEffect(() => {
+    if (verif) {
+      upsertMetaName("google-site-verification", verif);
+    }
+  }, [verif]);
+
+  useEffect(() => {
+    if (gtmId && gtmId.startsWith("GTM-")) {
+      injectScript("gtm-script", `https://www.googletagmanager.com/gtm.js?id=${gtmId}`, { async: "true" });
+      injectInlineScript("gtm-init", `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});`);
+      return;
+    }
+    if (gaId && gaId.startsWith("G-")) {
+      injectScript("ga-script", `https://www.googletagmanager.com/gtag/js?id=${gaId}`);
+      injectInlineScript("ga-init", `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`);
+    }
+  }, [gaId, gtmId]);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,7 +102,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
                 <Music className="h-5 w-5" />
               </div>
-              <span className="font-bold text-xl tracking-tight hidden sm:inline-block font-serif italic">Lirik</span>
+              <span className="font-bold text-xl tracking-tight hidden sm:inline-block font-serif italic">{siteNameText}</span>
             </Link>
           </div>
 
@@ -106,10 +164,10 @@ export function PublicLayout({ children }: { children: ReactNode }) {
                 <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
                   <Music className="h-5 w-5" />
                 </div>
-                <span className="font-bold text-xl tracking-tight font-serif italic">Lirik</span>
+                <span className="font-bold text-xl tracking-tight font-serif italic">{siteNameText}</span>
               </Link>
               <p className="text-muted-foreground text-sm max-w-xs leading-relaxed">
-                Tempat terbaik untuk menemukan lirik lagu Indonesia dan mancanegara. Menyanyi bersama jadi lebih mudah.
+                {settings?.siteTagline || "Tempat terbaik untuk menemukan lirik lagu Indonesia dan mancanegara. Menyanyi bersama jadi lebih mudah."}
               </p>
             </div>
             
@@ -131,7 +189,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground flex flex-col md:flex-row justify-between items-center gap-4">
-            <p>&copy; {new Date().getFullYear()} Lirik CMS. Hak Cipta Dilindungi.</p>
+            <p>&copy; {new Date().getFullYear()} {siteNameText}. Hak Cipta Dilindungi.</p>
           </div>
         </div>
       </footer>
