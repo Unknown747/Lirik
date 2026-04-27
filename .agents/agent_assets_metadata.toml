@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "9mPI3vRCoLkarXedlyBrD"
+uri = "file://INSTALL-XAMPP.md"
+type = "text"
+title = "Panduan Install di Windows (XAMPP)"

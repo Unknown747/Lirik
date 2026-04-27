@@ -3,6 +3,8 @@
 Dokumen ini menjelaskan cara memasang **Lirik CMS** di VPS sendiri (Ubuntu 22.04 / 24.04 atau Debian 12).
 Ada **dua jalur**: instalasi otomatis (1 perintah) dan instalasi manual.
 
+> **Install di Windows (XAMPP)?** Lihat [INSTALL-XAMPP.md](./INSTALL-XAMPP.md)
+
 ---
 
 ## 1. Persiapan VPS
@@ -97,10 +99,14 @@ Setelah instalasi, **semua kunci API bisa diatur langsung dari panel Admin**, ti
 
 1. Buka `https://domain-anda.com/admin` — pertama kali Anda akan diarahkan ke `/admin/setup` untuk membuat password admin.
 2. Setelah masuk, buka menu **Pengaturan → API Keys**.
-3. Isi:
-   - **OpenAI API Key** (mulai dengan `sk-...`) — langsung aktif tanpa restart.
-   - **OpenAI Base URL** (kosongkan untuk default, atau isi Azure/OpenRouter).
+3. Isi sesuai kebutuhan:
+   - **OpenAI API Key** (mulai `sk-...`) — untuk fitur Generate Lirik & Cover AI. Daftar di https://platform.openai.com
+   - **OpenAI Base URL** — kosongkan untuk default, atau isi endpoint kompatibel (Azure, OpenRouter, dll).
+   - **Genius Client Access Token** — untuk fitur Cari Lirik dari Genius. Daftar gratis di https://genius.com/api-clients
+   - **Musixmatch API Key** — sumber lirik kedua. Daftar gratis di https://developer.musixmatch.com
 4. Klik **Simpan Pengaturan**.
+
+> Fitur **Cari Lirik** dan **Impor Massal** mode Sumber Eksternal tetap berfungsi tanpa API key Genius/Musixmatch menggunakan sumber fallback gratis (lyrics.ovh).
 
 > **Login admin (first-boot):** Setelah server hidup, buka `https://lirik.example.com/admin` di browser. Anda akan otomatis dialihkan ke halaman **Setup** untuk membuat password admin pertama kali. Setelah itu, password disimpan terenkripsi (scrypt) di database. Untuk mengganti password, buka **Pengaturan → Akun**.
 
