@@ -2,10 +2,11 @@ import { Router, type IRouter } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { generateImageBuffer } from "@workspace/integrations-openai-ai-server/image";
 import { AiGenerateLyricsBody, AiGenerateCoverBody } from "@workspace/api-zod";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
-router.post("/ai/generate-lyrics", async (req, res) => {
+router.post("/ai/generate-lyrics", requireAuth, async (req, res) => {
   const body = AiGenerateLyricsBody.parse(req.body);
   const language = body.language ?? "id";
   const year = body.year ?? new Date().getFullYear();
@@ -89,7 +90,7 @@ Hanya keluarkan JSON valid, tanpa code fence.`;
   res.json(result);
 });
 
-router.post("/ai/generate-cover", async (req, res) => {
+router.post("/ai/generate-cover", requireAuth, async (req, res) => {
   const body = AiGenerateCoverBody.parse(req.body);
   const prompt = `Cover album art untuk lagu "${body.title}" oleh ${body.artist}${
     body.genre ? ` dengan genre ${body.genre}` : ""

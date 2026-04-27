@@ -1,12 +1,18 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { 
-  LayoutDashboard, 
-  Music, 
-  Settings, 
-  Menu, 
-  Globe
+import {
+  LayoutDashboard,
+  Music,
+  Settings,
+  Menu,
+  Globe,
+  Sparkles,
+  LogOut,
+  MessageCircle,
+  Inbox,
+  FileSpreadsheet,
 } from "lucide-react";
+import { useUser, useClerk } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -14,11 +20,21 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/songs", label: "Lagu", icon: Music },
+  { href: "/admin/bulk-import", label: "Impor Massal AI", icon: Sparkles },
+  { href: "/admin/comments", label: "Komentar", icon: MessageCircle },
+  { href: "/admin/requests", label: "Request Lagu", icon: Inbox },
+  { href: "/admin/import-export", label: "Ekspor/Impor CSV", icon: FileSpreadsheet },
   { href: "/admin/settings", label: "Pengaturan", icon: Settings },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const handleSignOut = () => {
+    void signOut({ redirectUrl: `${basePath}/` });
+  };
 
   const NavLinks = () => (
     <div className="flex flex-col gap-1 w-full">
@@ -56,12 +72,30 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <NavLinks />
           </div>
         </ScrollArea>
-        <div className="p-4 border-t mt-auto">
+        <div className="p-4 border-t mt-auto space-y-2">
+          {user && (
+            <div className="px-2 py-1.5 text-xs">
+              <div className="font-medium truncate">
+                {user.fullName ?? user.username ?? "Admin"}
+              </div>
+              <div className="text-muted-foreground truncate">
+                {user.primaryEmailAddress?.emailAddress ?? ""}
+              </div>
+            </div>
+          )}
           <Button variant="outline" className="w-full justify-start gap-2" asChild>
             <Link href="/">
               <Globe className="h-4 w-4" />
               Lihat Situs
             </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
+            onClick={handleSignOut}
+          >
+            <LogOut className="h-4 w-4" />
+            Keluar
           </Button>
         </div>
       </aside>

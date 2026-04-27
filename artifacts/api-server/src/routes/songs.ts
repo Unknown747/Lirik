@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-zod";
 import { buildSongSlug, slugify } from "../lib/slug";
 import { toSongDto, toSongSummary } from "../lib/songSerializer";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
 
@@ -30,6 +31,14 @@ router.get("/songs", async (req, res) => {
     if (orCond) conditions.push(orCond as ReturnType<typeof eq>);
   }
   if (params.artist) conditions.push(eq(songsTable.artistSlug, slugify(params.artist)));
+  if (params.genre) {
+    conditions.push(sql`lower(${songsTable.genre}) = ${params.genre.toLowerCase()}` as ReturnType<typeof eq>);
+  }
+  if (params.tag) {
+    conditions.push(
+      sql`exists (select 1 from jsonb_array_elements_text(${songsTable.tags}) as t(tag) where lower(t.tag) = ${params.tag.toLowerCase()})` as ReturnType<typeof eq>,
+    );
+  }
   if (params.status && params.status !== "all") {
     conditions.push(eq(songsTable.status, params.status));
   }
@@ -73,7 +82,7 @@ router.get("/songs", async (req, res) => {
   });
 });
 
-router.post("/songs", async (req, res) => {
+router.post("/songs", requireAuth, async (req, res) => {
   const body = CreateSongBody.parse(req.body);
   const baseSlug = body.slug && body.slug.length > 0 ? slugify(body.slug) : buildSongSlug(body.title, body.artist);
   const slug = await ensureUniqueSlug(baseSlug);
@@ -174,7 +183,7 @@ router.get("/songs/:id", async (req, res) => {
   res.json(toSongDto(rows[0]!));
 });
 
-router.put("/songs/:id", async (req, res) => {
+router.put("/songs/:id", requireAuth, async (req, res) => {
   const { id } = UpdateSongParams.parse(req.params);
   const body = UpdateSongBody.parse(req.body);
   const existing = await db.select().from(songsTable).where(eq(songsTable.id, id)).limit(1);
@@ -221,7 +230,7 @@ router.put("/songs/:id", async (req, res) => {
   res.json(toSongDto(updated[0]!));
 });
 
-router.delete("/songs/:id", async (req, res) => {
+router.delete("/songs/:id", requireAuth, async (req, res) => {
   const { id } = DeleteSongParams.parse(req.params);
   await db.delete(songsTable).where(eq(songsTable.id, id));
   res.status(204).end();

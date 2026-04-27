@@ -12,12 +12,12 @@ Monorepo with pnpm workspaces.
   - Public pages: Home, Search, Artist detail, Song detail (SEO permalink), About, Privacy, Sitemap.
   - Admin pages: Dashboard, Songs list, Song editor (Tiptap WYSIWYG, AI generate, SEO panel, scheduling), Settings (General, SEO, Performance, Image, Language, Ads).
   - Tech: wouter routing, TanStack Query, react-hook-form + zod, Tiptap, Recharts, shadcn/ui, framer-motion.
-- `artifacts/api-server` — Express API at `/api/*`. Routes: songs, artists, stats, sitemap, settings, ai (lyrics + cover image).
+- `artifacts/api-server` — Express API at `/api/*`. Routes: songs, artists, stats, sitemap (incl. `/sitemap.xml` + `/robots.txt`), taxonomy (genres/tags), settings, ai (lyrics + cover image, bulk-generate), storage (cover upload), community (comments + song-requests). Mutation routes guarded by Clerk via `requireAuth`.
 - `artifacts/mockup-sandbox` — internal canvas/mockup playground.
 
 ### Libraries
 
-- `lib/db` — Drizzle ORM + Postgres. Schema: `songs`, `settings`. Run `pnpm --filter @workspace/db run push` after schema changes.
+- `lib/db` — Drizzle ORM + Postgres. Schema: `songs`, `settings`, `community` (`comments`, `song_requests`). Run `pnpm --filter @workspace/db run push` after schema changes.
 - `lib/api-spec` — OpenAPI spec, single source of truth for the API.
 - `lib/api-zod` — generated zod request/response validators.
 - `lib/api-client-react` — generated typed React Query hooks.

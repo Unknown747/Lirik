@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Edit, Trash2, Eye, Music, AlertTriangle } from "lucide-react";
+import { Search, Plus, Edit, Trash2, Eye, Music, AlertTriangle, FileSpreadsheet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatRelativeTime } from "@/lib/format-date";
 import { useQueryClient } from "@tanstack/react-query";
@@ -67,11 +67,18 @@ export default function AdminSongs() {
             <h1 className="text-3xl font-bold tracking-tight">Manajemen Lagu</h1>
             <p className="text-muted-foreground mt-1">Kelola lirik lagu, edit, atau tambahkan lagu baru.</p>
           </div>
-          <Button asChild>
-            <Link href="/admin/songs/new" className="gap-2">
-              <Plus className="h-4 w-4" /> Tambah Lagu
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/admin/import-export" className="gap-2">
+                <FileSpreadsheet className="h-4 w-4" /> Ekspor / Impor
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/songs/new" className="gap-2">
+                <Plus className="h-4 w-4" /> Tambah Lagu
+              </Link>
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 items-center bg-card p-4 rounded-xl border">

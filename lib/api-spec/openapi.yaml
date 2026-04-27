@@ -12,9 +12,12 @@ tags:
   - name: songs
   - name: artists
   - name: stats
+  - name: taxonomy
   - name: sitemap
   - name: settings
   - name: ai
+  - name: storage
+  - name: community
 paths:
   /healthz:
     get:
@@ -40,6 +43,12 @@ paths:
           schema: { type: string }
         - in: query
           name: artist
+          schema: { type: string }
+        - in: query
+          name: genre
+          schema: { type: string }
+        - in: query
+          name: tag
           schema: { type: string }
         - in: query
           name: status
@@ -233,6 +242,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
 
+  /genres:
+    get:
+      operationId: listGenres
+      tags: [taxonomy]
+      summary: Aggregate of genres with song counts
+      responses:
+        "200":
+          description: Genre list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxonomyTerm"
+
+  /tags:
+    get:
+      operationId: listTags
+      tags: [taxonomy]
+      summary: Aggregate of tags with song counts
+      responses:
+        "200":
+          description: Tag list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxonomyTerm"
+
   /sitemap:
     get:
       operationId: getSitemap
@@ -313,6 +352,197 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GeneratedImage"
+
+  /comments:
+    get:
+      operationId: listComments
+      tags: [community]
+      summary: List comments (admin)
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, pending, approved, rejected], default: all }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+
+  /songs/{id}/comments:
+    get:
+      operationId: listSongComments
+      tags: [community]
+      summary: List approved comments for a song
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: createSongComment
+      tags: [community]
+      summary: Submit a comment on a song
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /comments/{id}:
+    patch:
+      operationId: updateCommentStatus
+      tags: [community]
+      summary: Approve, reject, or restore a comment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentStatusInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+    delete:
+      operationId: deleteComment
+      tags: [community]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /song-requests:
+    get:
+      operationId: listSongRequests
+      tags: [community]
+      summary: List song requests
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [all, pending, in_progress, fulfilled, rejected]
+            default: all
+      responses:
+        "200":
+          description: Request list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongRequest"
+    post:
+      operationId: createSongRequest
+      tags: [community]
+      summary: Submit a song request from the public site
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SongRequestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongRequest"
+
+  /song-requests/{id}:
+    patch:
+      operationId: updateSongRequestStatus
+      tags: [community]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SongRequestStatusInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongRequest"
+    delete:
+      operationId: deleteSongRequest
+      tags: [community]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned URL generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
 
 components:
   schemas:
@@ -495,6 +725,14 @@ components:
         updatedAt: { type: string, format: date-time }
         type: { type: string, enum: [song, artist, page] }
 
+    TaxonomyTerm:
+      type: object
+      required: [name, slug, count]
+      properties:
+        name: { type: string }
+        slug: { type: string }
+        count: { type: integer }
+
     Settings:
       type: object
       required:
@@ -622,3 +860,78 @@ components:
       required: [dataUrl]
       properties:
         dataUrl: { type: string, description: "data:image/png;base64,... URL" }
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1 }
+        size: { type: integer, minimum: 1 }
+        contentType: { type: string, minLength: 1 }
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+        metadata:
+          $ref: "#/components/schemas/UploadUrlRequest"
+
+    Comment:
+      type: object
+      required: [id, songId, name, body, status, createdAt]
+      properties:
+        id: { type: string }
+        songId: { type: string }
+        name: { type: string }
+        email: { type: string, nullable: true }
+        body: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        createdAt: { type: string, format: date-time }
+        songTitle: { type: string, nullable: true }
+        songSlug: { type: string, nullable: true }
+
+    CommentInput:
+      type: object
+      required: [name, body]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, nullable: true }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+
+    CommentStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, approved, rejected] }
+
+    SongRequest:
+      type: object
+      required: [id, title, artist, status, createdAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        artist: { type: string }
+        note: { type: string, nullable: true }
+        name: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        status: { type: string, enum: [pending, in_progress, fulfilled, rejected] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SongRequestInput:
+      type: object
+      required: [title, artist]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        artist: { type: string, minLength: 1, maxLength: 200 }
+        note: { type: string, nullable: true, maxLength: 1000 }
+        name: { type: string, nullable: true, maxLength: 80 }
+        email: { type: string, nullable: true, maxLength: 200 }
+
+    SongRequestStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, in_progress, fulfilled, rejected] }

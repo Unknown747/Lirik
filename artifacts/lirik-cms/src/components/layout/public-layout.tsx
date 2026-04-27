@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Search, Music, Menu } from "lucide-react";
+import { Search, Music, Menu, LayoutDashboard, LogIn } from "lucide-react";
+import { Show } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
@@ -58,9 +59,22 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 md:gap-4">
-            <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
-              <Link href="/admin">CMS Demo</Link>
-            </Button>
+            <Show when="signed-in">
+              <Button variant="outline" size="sm" asChild className="hidden md:inline-flex">
+                <Link href="/admin">
+                  <LayoutDashboard className="h-4 w-4 mr-1.5" />
+                  Admin
+                </Link>
+              </Button>
+            </Show>
+            <Show when="signed-out">
+              <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
+                <Link href="/sign-in">
+                  <LogIn className="h-4 w-4 mr-1.5" />
+                  Masuk
+                </Link>
+              </Button>
+            </Show>
           </div>
         </div>
         
@@ -101,7 +115,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               <h3 className="font-semibold mb-4">Tautan</h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">Beranda</Link></li>
-                <li><Link href="/sitemap.xml" className="hover:text-primary transition-colors">Peta Situs</Link></li>
+                <li><Link href="/peta-situs" className="hover:text-primary transition-colors">Peta Situs</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">Tentang Kami</Link></li>
                 <li><Link href="/privacy" className="hover:text-primary transition-colors">Kebijakan Privasi</Link></li>
               </ul>

@@ -27,6 +27,8 @@ export const listSongsQuerySortDefault = `recent`;
 export const ListSongsQueryParams = zod.object({
   search: zod.coerce.string().optional(),
   artist: zod.coerce.string().optional(),
+  genre: zod.coerce.string().optional(),
+  tag: zod.coerce.string().optional(),
   status: zod.enum(["all", "draft", "published", "scheduled"]).optional(),
   language: zod.coerce.string().optional(),
   page: zod.coerce.number().min(1).default(listSongsQueryPageDefault),
@@ -330,6 +332,26 @@ export const GetDashboardStatsResponse = zod.object({
 });
 
 /**
+ * @summary Aggregate of genres with song counts
+ */
+export const ListGenresResponseItem = zod.object({
+  name: zod.string(),
+  slug: zod.string(),
+  count: zod.number(),
+});
+export const ListGenresResponse = zod.array(ListGenresResponseItem);
+
+/**
+ * @summary Aggregate of tags with song counts
+ */
+export const ListTagsResponseItem = zod.object({
+  name: zod.string(),
+  slug: zod.string(),
+  count: zod.number(),
+});
+export const ListTagsResponse = zod.array(ListTagsResponseItem);
+
+/**
  * @summary Sitemap entries for all published songs
  */
 export const GetSitemapResponseItem = zod.object({
@@ -453,4 +475,190 @@ export const AiGenerateCoverBody = zod.object({
 
 export const AiGenerateCoverResponse = zod.object({
   dataUrl: zod.string().describe("data:image\/png;base64,... URL"),
+});
+
+/**
+ * @summary List comments (admin)
+ */
+export const listCommentsQueryStatusDefault = `all`;
+export const listCommentsQueryLimitDefault = 50;
+export const listCommentsQueryLimitMax = 200;
+
+export const ListCommentsQueryParams = zod.object({
+  status: zod
+    .enum(["all", "pending", "approved", "rejected"])
+    .default(listCommentsQueryStatusDefault),
+  limit: zod.coerce
+    .number()
+    .min(1)
+    .max(listCommentsQueryLimitMax)
+    .default(listCommentsQueryLimitDefault),
+});
+
+export const ListCommentsResponseItem = zod.object({
+  id: zod.string(),
+  songId: zod.string(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  body: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  createdAt: zod.coerce.date(),
+  songTitle: zod.string().nullish(),
+  songSlug: zod.string().nullish(),
+});
+export const ListCommentsResponse = zod.array(ListCommentsResponseItem);
+
+/**
+ * @summary List approved comments for a song
+ */
+export const ListSongCommentsParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const ListSongCommentsResponseItem = zod.object({
+  id: zod.string(),
+  songId: zod.string(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  body: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  createdAt: zod.coerce.date(),
+  songTitle: zod.string().nullish(),
+  songSlug: zod.string().nullish(),
+});
+export const ListSongCommentsResponse = zod.array(ListSongCommentsResponseItem);
+
+/**
+ * @summary Submit a comment on a song
+ */
+export const CreateSongCommentParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const createSongCommentBodyNameMax = 80;
+
+export const createSongCommentBodyBodyMax = 2000;
+
+export const CreateSongCommentBody = zod.object({
+  name: zod.string().min(1).max(createSongCommentBodyNameMax),
+  email: zod.string().nullish(),
+  body: zod.string().min(1).max(createSongCommentBodyBodyMax),
+});
+
+/**
+ * @summary Approve, reject, or restore a comment
+ */
+export const UpdateCommentStatusParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateCommentStatusBody = zod.object({
+  status: zod.enum(["pending", "approved", "rejected"]),
+});
+
+export const UpdateCommentStatusResponse = zod.object({
+  id: zod.string(),
+  songId: zod.string(),
+  name: zod.string(),
+  email: zod.string().nullish(),
+  body: zod.string(),
+  status: zod.enum(["pending", "approved", "rejected"]),
+  createdAt: zod.coerce.date(),
+  songTitle: zod.string().nullish(),
+  songSlug: zod.string().nullish(),
+});
+
+export const DeleteCommentParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary List song requests
+ */
+export const listSongRequestsQueryStatusDefault = `all`;
+
+export const ListSongRequestsQueryParams = zod.object({
+  status: zod
+    .enum(["all", "pending", "in_progress", "fulfilled", "rejected"])
+    .default(listSongRequestsQueryStatusDefault),
+});
+
+export const ListSongRequestsResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  note: zod.string().nullish(),
+  name: zod.string().nullish(),
+  email: zod.string().nullish(),
+  status: zod.enum(["pending", "in_progress", "fulfilled", "rejected"]),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date().optional(),
+});
+export const ListSongRequestsResponse = zod.array(ListSongRequestsResponseItem);
+
+/**
+ * @summary Submit a song request from the public site
+ */
+export const createSongRequestBodyTitleMax = 200;
+
+export const createSongRequestBodyArtistMax = 200;
+
+export const createSongRequestBodyNoteMax = 1000;
+
+export const createSongRequestBodyNameMax = 80;
+
+export const createSongRequestBodyEmailMax = 200;
+
+export const CreateSongRequestBody = zod.object({
+  title: zod.string().min(1).max(createSongRequestBodyTitleMax),
+  artist: zod.string().min(1).max(createSongRequestBodyArtistMax),
+  note: zod.string().max(createSongRequestBodyNoteMax).nullish(),
+  name: zod.string().max(createSongRequestBodyNameMax).nullish(),
+  email: zod.string().max(createSongRequestBodyEmailMax).nullish(),
+});
+
+export const UpdateSongRequestStatusParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateSongRequestStatusBody = zod.object({
+  status: zod.enum(["pending", "in_progress", "fulfilled", "rejected"]),
+});
+
+export const UpdateSongRequestStatusResponse = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  artist: zod.string(),
+  note: zod.string().nullish(),
+  name: zod.string().nullish(),
+  email: zod.string().nullish(),
+  status: zod.enum(["pending", "in_progress", "fulfilled", "rejected"]),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date().optional(),
+});
+
+export const DeleteSongRequestParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+  metadata: zod
+    .object({
+      name: zod.string().min(1),
+      size: zod.number().min(1),
+      contentType: zod.string().min(1),
+    })
+    .optional(),
 });

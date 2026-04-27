@@ -11,6 +11,8 @@ import type { ListSongsStatus } from "./listSongsStatus";
 export type ListSongsParams = {
   search?: string;
   artist?: string;
+  genre?: string;
+  tag?: string;
   status?: ListSongsStatus;
   language?: string;
   /**

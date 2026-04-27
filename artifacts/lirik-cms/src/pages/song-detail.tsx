@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CommentsSection } from "@/components/comments-section";
+import { SongRequestForm } from "@/components/song-request-form";
 
 export default function SongDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -27,7 +29,7 @@ export default function SongDetail() {
   
   const { data: song, isLoading, error } = useGetSongBySlug(slug || "");
   const { data: relatedSongs } = useGetRelatedSongs(song?.id || "", {
-    query: { enabled: !!song?.id }
+    query: { enabled: !!song?.id, queryKey: ["getRelatedSongs", song?.id] }
   });
   const { data: settings } = useGetSettings();
   
@@ -71,6 +73,7 @@ export default function SongDetail() {
         document.head.removeChild(script);
       };
     }
+    return undefined;
   }, [song, settings]);
 
   if (isLoading) {
@@ -159,10 +162,13 @@ export default function SongDetail() {
                     {song.year || "Tidak diketahui"}
                   </span>
                   {song.genre && (
-                    <span className="flex items-center gap-1">
+                    <Link
+                      href={`/genre/${song.genre.toLowerCase().replace(/\s+/g, "-")}`}
+                      className="flex items-center gap-1 hover:text-white transition-colors"
+                    >
                       <Hash className="w-4 h-4" />
                       {song.genre}
-                    </span>
+                    </Link>
                   )}
                   <span>
                     Dilihat {song.views} kali
@@ -200,9 +206,14 @@ export default function SongDetail() {
           {song.tags && song.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 pt-6 border-t mt-8">
               {song.tags.map(tag => (
-                <Badge key={tag} variant="secondary" className="hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer">
-                  #{tag}
-                </Badge>
+                <Link
+                  key={tag}
+                  href={`/tag/${tag.toLowerCase().replace(/\s+/g, "-")}`}
+                >
+                  <Badge variant="secondary" className="hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer">
+                    #{tag}
+                  </Badge>
+                </Link>
               ))}
             </div>
           )}
@@ -234,6 +245,8 @@ export default function SongDetail() {
               </ul>
             </section>
           )}
+
+          <CommentsSection songId={song.id} />
         </article>
 
         {/* Sidebar */}
@@ -267,7 +280,13 @@ export default function SongDetail() {
             <div className="mt-8 p-6 bg-muted/30 rounded-xl text-center border">
               <h4 className="font-semibold mb-2">Punya request lirik?</h4>
               <p className="text-sm text-muted-foreground mb-4">Beri tahu kami lagu apa yang ingin kamu nyanyikan selanjutnya.</p>
-              <Button variant="outline" className="w-full">Kirim Request</Button>
+              <SongRequestForm
+                trigger={
+                  <Button variant="outline" className="w-full">
+                    Kirim Request
+                  </Button>
+                }
+              />
             </div>
           </div>
         </aside>

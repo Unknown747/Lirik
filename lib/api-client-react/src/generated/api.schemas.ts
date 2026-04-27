@@ -163,6 +163,12 @@ export interface SitemapEntry {
   type?: SitemapEntryType;
 }
 
+export interface TaxonomyTerm {
+  name: string;
+  slug: string;
+  count: number;
+}
+
 export type SettingsThemeMode =
   (typeof SettingsThemeMode)[keyof typeof SettingsThemeMode];
 
@@ -267,9 +273,128 @@ export interface GeneratedImage {
   dataUrl: string;
 }
 
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
+export type CommentStatus = (typeof CommentStatus)[keyof typeof CommentStatus];
+
+export const CommentStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface Comment {
+  id: string;
+  songId: string;
+  name: string;
+  email?: string | null;
+  body: string;
+  status: CommentStatus;
+  createdAt: string;
+  songTitle?: string | null;
+  songSlug?: string | null;
+}
+
+export interface CommentInput {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  name: string;
+  email?: string | null;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  body: string;
+}
+
+export type CommentStatusInputStatus =
+  (typeof CommentStatusInputStatus)[keyof typeof CommentStatusInputStatus];
+
+export const CommentStatusInputStatus = {
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export interface CommentStatusInput {
+  status: CommentStatusInputStatus;
+}
+
+export type SongRequestStatus =
+  (typeof SongRequestStatus)[keyof typeof SongRequestStatus];
+
+export const SongRequestStatus = {
+  pending: "pending",
+  in_progress: "in_progress",
+  fulfilled: "fulfilled",
+  rejected: "rejected",
+} as const;
+
+export interface SongRequest {
+  id: string;
+  title: string;
+  artist: string;
+  note?: string | null;
+  name?: string | null;
+  email?: string | null;
+  status: SongRequestStatus;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SongRequestInput {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string;
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  artist: string;
+  /** @maxLength 1000 */
+  note?: string | null;
+  /** @maxLength 80 */
+  name?: string | null;
+  /** @maxLength 200 */
+  email?: string | null;
+}
+
+export type SongRequestStatusInputStatus =
+  (typeof SongRequestStatusInputStatus)[keyof typeof SongRequestStatusInputStatus];
+
+export const SongRequestStatusInputStatus = {
+  pending: "pending",
+  in_progress: "in_progress",
+  fulfilled: "fulfilled",
+  rejected: "rejected",
+} as const;
+
+export interface SongRequestStatusInput {
+  status: SongRequestStatusInputStatus;
+}
+
 export type ListSongsParams = {
   search?: string;
   artist?: string;
+  genre?: string;
+  tag?: string;
   status?: ListSongsStatus;
   language?: string;
   /**
@@ -300,4 +425,38 @@ export const ListSongsSort = {
   recent: "recent",
   popular: "popular",
   alphabetical: "alphabetical",
+} as const;
+
+export type ListCommentsParams = {
+  status?: ListCommentsStatus;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListCommentsStatus =
+  (typeof ListCommentsStatus)[keyof typeof ListCommentsStatus];
+
+export const ListCommentsStatus = {
+  all: "all",
+  pending: "pending",
+  approved: "approved",
+  rejected: "rejected",
+} as const;
+
+export type ListSongRequestsParams = {
+  status?: ListSongRequestsStatus;
+};
+
+export type ListSongRequestsStatus =
+  (typeof ListSongRequestsStatus)[keyof typeof ListSongRequestsStatus];
+
+export const ListSongRequestsStatus = {
+  all: "all",
+  pending: "pending",
+  in_progress: "in_progress",
+  fulfilled: "fulfilled",
+  rejected: "rejected",
 } as const;

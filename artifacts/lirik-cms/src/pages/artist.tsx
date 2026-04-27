@@ -8,7 +8,7 @@ import { formatRelativeTime } from "@/lib/format-date";
 export default function ArtistDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { data: artist, isLoading, error } = useGetArtistDetail(slug || "", {
-    query: { enabled: !!slug }
+    query: { enabled: !!slug, queryKey: ["getArtistDetail", slug] }
   });
 
   if (isLoading) {

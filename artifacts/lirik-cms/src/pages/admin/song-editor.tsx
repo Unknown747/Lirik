@@ -26,16 +26,18 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { 
-  ArrowLeft, 
-  Sparkles, 
-  Image as ImageIcon, 
-  Save, 
+import {
+  ArrowLeft,
+  Sparkles,
+  Image as ImageIcon,
+  Save,
   Send,
   Loader2,
   X,
-  Plus
+  Plus,
+  Upload,
 } from "lucide-react";
+import { uploadCoverFile } from "@/lib/upload-cover";
 
 const songSchema = z.object({
   title: z.string().min(1, "Judul wajib diisi"),
@@ -68,7 +70,7 @@ export default function SongEditor() {
   const isNew = !id || id === "new";
 
   const { data: song, isLoading: isLoadingSong } = useGetSong(id || "", {
-    query: { enabled: !isNew && !!id }
+    query: { enabled: !isNew && !!id, queryKey: ["getSong", id] }
   });
 
   const createSong = useCreateSong();
@@ -189,6 +191,29 @@ export default function SongEditor() {
       toast({ title: "Konten berhasil di-generate dengan AI!" });
     } catch (error) {
       toast({ title: "Gagal generate dengan AI", variant: "destructive" });
+    }
+  };
+
+  const coverFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+
+  const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setIsUploadingCover(true);
+    try {
+      const url = await uploadCoverFile(file);
+      form.setValue("coverImage", url, { shouldDirty: true });
+      toast({ title: "Gambar cover berhasil diunggah" });
+    } catch (err) {
+      toast({
+        title: "Gagal mengunggah gambar",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingCover(false);
     }
   };
 
@@ -603,9 +628,18 @@ export default function SongEditor() {
                         </FormItem>
                       )}
                     />
-                    <Button 
-                      type="button" 
-                      variant="outline" 
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => coverFileInputRef.current?.click()}
+                      disabled={isUploadingCover}
+                      title="Unggah Gambar dari Komputer"
+                    >
+                      {isUploadingCover ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       onClick={handleGenerateCover}
                       disabled={generateCover.isPending}
                       title="Generate Cover dengan AI"
@@ -613,6 +647,16 @@ export default function SongEditor() {
                       {generateCover.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-purple-500" />}
                     </Button>
                   </div>
+                  <input
+                    ref={coverFileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={handleCoverFileChange}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Tempel URL gambar, unggah dari komputer (maks 5 MB), atau buat otomatis dengan AI.
+                  </p>
                   <FormField
                     control={form.control}
                     name="coverAlt"

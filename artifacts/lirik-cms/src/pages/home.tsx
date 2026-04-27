@@ -4,8 +4,9 @@ import { useListSongs, useListArtists } from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Search, Music, ArrowRight, PlayCircle, Star } from "lucide-react";
+import { Search, Music, ArrowRight, PlayCircle, Star, Send } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format-date";
+import { SongRequestForm } from "@/components/song-request-form";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -144,6 +145,22 @@ export default function Home() {
                 </Link>
               ))}
             </div>
+          </section>
+
+          {/* Request Box */}
+          <section className="p-6 bg-primary/5 rounded-xl border border-primary/10">
+            <h2 className="text-lg font-bold mb-2 flex items-center gap-2">
+              <Send className="w-4 h-4 text-primary" />
+              Request Lirik Lagu
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Lagu favoritmu belum ada di sini? Kirim permintaan, kami akan tambahkan.
+            </p>
+            <SongRequestForm
+              trigger={
+                <Button className="w-full">Kirim Request</Button>
+              }
+            />
           </section>
 
           {/* Featured Artists */}

@@ -19,12 +19,17 @@ import type {
 import type {
   Artist,
   ArtistDetail,
+  Comment,
+  CommentInput,
+  CommentStatusInput,
   DashboardStats,
   GenerateCoverInput,
   GenerateLyricsInput,
   GeneratedImage,
   GeneratedLyrics,
   HealthStatus,
+  ListCommentsParams,
+  ListSongRequestsParams,
   ListSongsParams,
   Settings,
   SettingsInput,
@@ -32,7 +37,13 @@ import type {
   Song,
   SongInput,
   SongList,
+  SongRequest,
+  SongRequestInput,
+  SongRequestStatusInput,
   SongSummary,
+  TaxonomyTerm,
+  UploadUrlRequest,
+  UploadUrlResponse,
   ViewCount,
 } from "./api.schemas";
 
@@ -989,6 +1000,148 @@ export function useGetDashboardStats<
 }
 
 /**
+ * @summary Aggregate of genres with song counts
+ */
+export const getListGenresUrl = () => {
+  return `/api/genres`;
+};
+
+export const listGenres = async (
+  options?: RequestInit,
+): Promise<TaxonomyTerm[]> => {
+  return customFetch<TaxonomyTerm[]>(getListGenresUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListGenresQueryKey = () => {
+  return [`/api/genres`] as const;
+};
+
+export const getListGenresQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGenres>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGenres>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListGenresQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listGenres>>> = ({
+    signal,
+  }) => listGenres({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGenres>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListGenresQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listGenres>>
+>;
+export type ListGenresQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Aggregate of genres with song counts
+ */
+
+export function useListGenres<
+  TData = Awaited<ReturnType<typeof listGenres>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGenres>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListGenresQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Aggregate of tags with song counts
+ */
+export const getListTagsUrl = () => {
+  return `/api/tags`;
+};
+
+export const listTags = async (
+  options?: RequestInit,
+): Promise<TaxonomyTerm[]> => {
+  return customFetch<TaxonomyTerm[]>(getListTagsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTagsQueryKey = () => {
+  return [`/api/tags`] as const;
+};
+
+export const getListTagsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listTags>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTagsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTags>>> = ({
+    signal,
+  }) => listTags({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTags>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTagsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTags>>
+>;
+export type ListTagsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Aggregate of tags with song counts
+ */
+
+export function useListTags<
+  TData = Awaited<ReturnType<typeof listTags>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listTags>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTagsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Sitemap entries for all published songs
  */
 export const getGetSitemapUrl = () => {
@@ -1379,4 +1532,866 @@ export const useAiGenerateCover = <
   TContext
 > => {
   return useMutation(getAiGenerateCoverMutationOptions(options));
+};
+
+/**
+ * @summary List comments (admin)
+ */
+export const getListCommentsUrl = (params?: ListCommentsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/comments?${stringifiedParams}`
+    : `/api/comments`;
+};
+
+export const listComments = async (
+  params?: ListCommentsParams,
+  options?: RequestInit,
+): Promise<Comment[]> => {
+  return customFetch<Comment[]>(getListCommentsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCommentsQueryKey = (params?: ListCommentsParams) => {
+  return [`/api/comments`, ...(params ? [params] : [])] as const;
+};
+
+export const getListCommentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listComments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListCommentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCommentsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listComments>>> = ({
+    signal,
+  }) => listComments(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listComments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCommentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listComments>>
+>;
+export type ListCommentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List comments (admin)
+ */
+
+export function useListComments<
+  TData = Awaited<ReturnType<typeof listComments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListCommentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCommentsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List approved comments for a song
+ */
+export const getListSongCommentsUrl = (id: string) => {
+  return `/api/songs/${id}/comments`;
+};
+
+export const listSongComments = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Comment[]> => {
+  return customFetch<Comment[]>(getListSongCommentsUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSongCommentsQueryKey = (id: string) => {
+  return [`/api/songs/${id}/comments`] as const;
+};
+
+export const getListSongCommentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSongComments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSongComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSongCommentsQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSongComments>>
+  > = ({ signal }) => listSongComments(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSongComments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSongCommentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSongComments>>
+>;
+export type ListSongCommentsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List approved comments for a song
+ */
+
+export function useListSongComments<
+  TData = Awaited<ReturnType<typeof listSongComments>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSongComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSongCommentsQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a comment on a song
+ */
+export const getCreateSongCommentUrl = (id: string) => {
+  return `/api/songs/${id}/comments`;
+};
+
+export const createSongComment = async (
+  id: string,
+  commentInput: CommentInput,
+  options?: RequestInit,
+): Promise<Comment> => {
+  return customFetch<Comment>(getCreateSongCommentUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(commentInput),
+  });
+};
+
+export const getCreateSongCommentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSongComment>>,
+    TError,
+    { id: string; data: BodyType<CommentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSongComment>>,
+  TError,
+  { id: string; data: BodyType<CommentInput> },
+  TContext
+> => {
+  const mutationKey = ["createSongComment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSongComment>>,
+    { id: string; data: BodyType<CommentInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return createSongComment(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSongCommentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSongComment>>
+>;
+export type CreateSongCommentMutationBody = BodyType<CommentInput>;
+export type CreateSongCommentMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a comment on a song
+ */
+export const useCreateSongComment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSongComment>>,
+    TError,
+    { id: string; data: BodyType<CommentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSongComment>>,
+  TError,
+  { id: string; data: BodyType<CommentInput> },
+  TContext
+> => {
+  return useMutation(getCreateSongCommentMutationOptions(options));
+};
+
+/**
+ * @summary Approve, reject, or restore a comment
+ */
+export const getUpdateCommentStatusUrl = (id: string) => {
+  return `/api/comments/${id}`;
+};
+
+export const updateCommentStatus = async (
+  id: string,
+  commentStatusInput: CommentStatusInput,
+  options?: RequestInit,
+): Promise<Comment> => {
+  return customFetch<Comment>(getUpdateCommentStatusUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(commentStatusInput),
+  });
+};
+
+export const getUpdateCommentStatusMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCommentStatus>>,
+    TError,
+    { id: string; data: BodyType<CommentStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCommentStatus>>,
+  TError,
+  { id: string; data: BodyType<CommentStatusInput> },
+  TContext
+> => {
+  const mutationKey = ["updateCommentStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCommentStatus>>,
+    { id: string; data: BodyType<CommentStatusInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateCommentStatus(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCommentStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCommentStatus>>
+>;
+export type UpdateCommentStatusMutationBody = BodyType<CommentStatusInput>;
+export type UpdateCommentStatusMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Approve, reject, or restore a comment
+ */
+export const useUpdateCommentStatus = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCommentStatus>>,
+    TError,
+    { id: string; data: BodyType<CommentStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCommentStatus>>,
+  TError,
+  { id: string; data: BodyType<CommentStatusInput> },
+  TContext
+> => {
+  return useMutation(getUpdateCommentStatusMutationOptions(options));
+};
+
+export const getDeleteCommentUrl = (id: string) => {
+  return `/api/comments/${id}`;
+};
+
+export const deleteComment = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteCommentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteCommentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteComment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteComment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteComment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteComment>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteComment(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteCommentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteComment>>
+>;
+
+export type DeleteCommentMutationError = ErrorType<unknown>;
+
+export const useDeleteComment = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteComment>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteComment>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteCommentMutationOptions(options));
+};
+
+/**
+ * @summary List song requests
+ */
+export const getListSongRequestsUrl = (params?: ListSongRequestsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/song-requests?${stringifiedParams}`
+    : `/api/song-requests`;
+};
+
+export const listSongRequests = async (
+  params?: ListSongRequestsParams,
+  options?: RequestInit,
+): Promise<SongRequest[]> => {
+  return customFetch<SongRequest[]>(getListSongRequestsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSongRequestsQueryKey = (
+  params?: ListSongRequestsParams,
+) => {
+  return [`/api/song-requests`, ...(params ? [params] : [])] as const;
+};
+
+export const getListSongRequestsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSongRequests>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListSongRequestsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSongRequests>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSongRequestsQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSongRequests>>
+  > = ({ signal }) => listSongRequests(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSongRequests>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSongRequestsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSongRequests>>
+>;
+export type ListSongRequestsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List song requests
+ */
+
+export function useListSongRequests<
+  TData = Awaited<ReturnType<typeof listSongRequests>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListSongRequestsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSongRequests>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSongRequestsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit a song request from the public site
+ */
+export const getCreateSongRequestUrl = () => {
+  return `/api/song-requests`;
+};
+
+export const createSongRequest = async (
+  songRequestInput: SongRequestInput,
+  options?: RequestInit,
+): Promise<SongRequest> => {
+  return customFetch<SongRequest>(getCreateSongRequestUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(songRequestInput),
+  });
+};
+
+export const getCreateSongRequestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSongRequest>>,
+    TError,
+    { data: BodyType<SongRequestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSongRequest>>,
+  TError,
+  { data: BodyType<SongRequestInput> },
+  TContext
+> => {
+  const mutationKey = ["createSongRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSongRequest>>,
+    { data: BodyType<SongRequestInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSongRequest(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSongRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSongRequest>>
+>;
+export type CreateSongRequestMutationBody = BodyType<SongRequestInput>;
+export type CreateSongRequestMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a song request from the public site
+ */
+export const useCreateSongRequest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSongRequest>>,
+    TError,
+    { data: BodyType<SongRequestInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSongRequest>>,
+  TError,
+  { data: BodyType<SongRequestInput> },
+  TContext
+> => {
+  return useMutation(getCreateSongRequestMutationOptions(options));
+};
+
+export const getUpdateSongRequestStatusUrl = (id: string) => {
+  return `/api/song-requests/${id}`;
+};
+
+export const updateSongRequestStatus = async (
+  id: string,
+  songRequestStatusInput: SongRequestStatusInput,
+  options?: RequestInit,
+): Promise<SongRequest> => {
+  return customFetch<SongRequest>(getUpdateSongRequestStatusUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(songRequestStatusInput),
+  });
+};
+
+export const getUpdateSongRequestStatusMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSongRequestStatus>>,
+    TError,
+    { id: string; data: BodyType<SongRequestStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSongRequestStatus>>,
+  TError,
+  { id: string; data: BodyType<SongRequestStatusInput> },
+  TContext
+> => {
+  const mutationKey = ["updateSongRequestStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSongRequestStatus>>,
+    { id: string; data: BodyType<SongRequestStatusInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateSongRequestStatus(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSongRequestStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSongRequestStatus>>
+>;
+export type UpdateSongRequestStatusMutationBody =
+  BodyType<SongRequestStatusInput>;
+export type UpdateSongRequestStatusMutationError = ErrorType<unknown>;
+
+export const useUpdateSongRequestStatus = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSongRequestStatus>>,
+    TError,
+    { id: string; data: BodyType<SongRequestStatusInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSongRequestStatus>>,
+  TError,
+  { id: string; data: BodyType<SongRequestStatusInput> },
+  TContext
+> => {
+  return useMutation(getUpdateSongRequestStatusMutationOptions(options));
+};
+
+export const getDeleteSongRequestUrl = (id: string) => {
+  return `/api/song-requests/${id}`;
+};
+
+export const deleteSongRequest = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteSongRequestUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSongRequestMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSongRequest>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSongRequest>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteSongRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSongRequest>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSongRequest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSongRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSongRequest>>
+>;
+
+export type DeleteSongRequestMutationError = ErrorType<unknown>;
+
+export const useDeleteSongRequest = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSongRequest>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSongRequest>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteSongRequestMutationOptions(options));
+};
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  uploadUrlRequest: UploadUrlRequest,
+  options?: RequestInit,
+): Promise<UploadUrlResponse> => {
+  return customFetch<UploadUrlResponse>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<UploadUrlRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>;
+export type RequestUploadUrlMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
 };
