@@ -28,8 +28,10 @@ export type AdsConfig = {
 export type IntegrationsConfig = {
   openaiApiKey: string;
   openaiBaseUrl: string;
-  clerkPublishableKey: string;
-  clerkSecretKey: string;
+};
+
+export type AuthConfig = {
+  adminPasswordHash: string;
 };
 
 export type AppSettings = {
@@ -58,6 +60,7 @@ export type AppSettings = {
   adsenseSlot: string;
   ads: AdsConfig;
   integrations: IntegrationsConfig;
+  auth: AuthConfig;
 };
 
 const defaultSlots: Record<string, AdSlotConfig> = AD_SLOT_NAMES.reduce(
@@ -102,8 +105,9 @@ export const defaultSettings: AppSettings = {
   integrations: {
     openaiApiKey: "",
     openaiBaseUrl: "",
-    clerkPublishableKey: "",
-    clerkSecretKey: "",
+  },
+  auth: {
+    adminPasswordHash: "",
   },
 };
 
@@ -146,10 +150,16 @@ function normalizeIntegrations(input: unknown): IntegrationsConfig {
   return {
     openaiApiKey: typeof i.openaiApiKey === "string" ? i.openaiApiKey : base.openaiApiKey,
     openaiBaseUrl: typeof i.openaiBaseUrl === "string" ? i.openaiBaseUrl : base.openaiBaseUrl,
-    clerkPublishableKey:
-      typeof i.clerkPublishableKey === "string" ? i.clerkPublishableKey : base.clerkPublishableKey,
-    clerkSecretKey:
-      typeof i.clerkSecretKey === "string" ? i.clerkSecretKey : base.clerkSecretKey,
+  };
+}
+
+function normalizeAuth(input: unknown): AuthConfig {
+  const base = defaultSettings.auth;
+  if (!input || typeof input !== "object") return base;
+  const a = input as Partial<AuthConfig>;
+  return {
+    adminPasswordHash:
+      typeof a.adminPasswordHash === "string" ? a.adminPasswordHash : base.adminPasswordHash,
   };
 }
 
@@ -173,6 +183,7 @@ export async function getSettings(): Promise<AppSettings> {
       ...parsed,
       ads: normalizeAds(parsed.ads),
       integrations: normalizeIntegrations(parsed.integrations),
+      auth: normalizeAuth(parsed.auth),
     };
   } catch {
     return defaultSettings;
@@ -181,24 +192,19 @@ export async function getSettings(): Promise<AppSettings> {
 
 /**
  * Returns settings with secret integration values masked. Safe for public exposure.
- * Empty values stay empty, so the UI can show a placeholder.
+ * Also strips the auth block entirely (never expose hashes or anything in there).
  */
-export function withMaskedIntegrations(s: AppSettings): AppSettings {
+export function withMaskedIntegrations(s: AppSettings): Omit<AppSettings, "auth"> {
+  const { auth: _auth, ...rest } = s;
   return {
-    ...s,
+    ...rest,
     integrations: {
       openaiApiKey: maskKey(s.integrations.openaiApiKey),
-      openaiBaseUrl: s.integrations.openaiBaseUrl, // not secret
-      clerkPublishableKey: s.integrations.clerkPublishableKey, // public anyway
-      clerkSecretKey: maskKey(s.integrations.clerkSecretKey),
+      openaiBaseUrl: s.integrations.openaiBaseUrl,
     },
   };
 }
 
-/**
- * For incoming PATCH/PUT bodies. If the user submitted a masked value
- * (because they didn't change it), keep the existing one.
- */
 function reconcileIntegrations(
   current: IntegrationsConfig,
   incoming: Partial<IntegrationsConfig> | undefined,
@@ -211,14 +217,16 @@ function reconcileIntegrations(
         : current.openaiApiKey,
     openaiBaseUrl:
       typeof incoming.openaiBaseUrl === "string" ? incoming.openaiBaseUrl : current.openaiBaseUrl,
-    clerkPublishableKey:
-      typeof incoming.clerkPublishableKey === "string"
-        ? incoming.clerkPublishableKey
-        : current.clerkPublishableKey,
-    clerkSecretKey:
-      typeof incoming.clerkSecretKey === "string" && !isMaskedValue(incoming.clerkSecretKey)
-        ? incoming.clerkSecretKey
-        : current.clerkSecretKey,
+  };
+}
+
+function reconcileAuth(current: AuthConfig, incoming: Partial<AuthConfig> | undefined): AuthConfig {
+  if (!incoming) return current;
+  return {
+    adminPasswordHash:
+      typeof incoming.adminPasswordHash === "string" && incoming.adminPasswordHash.length > 0
+        ? incoming.adminPasswordHash
+        : current.adminPasswordHash,
   };
 }
 
@@ -229,6 +237,7 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
     ...patch,
     ads: patch.ads ? normalizeAds(patch.ads) : current.ads,
     integrations: reconcileIntegrations(current.integrations, patch.integrations),
+    auth: reconcileAuth(current.auth, patch.auth),
   };
   await db
     .insert(settingsTable)
@@ -237,15 +246,13 @@ export async function saveSettings(patch: Partial<AppSettings>): Promise<AppSett
       target: settingsTable.id,
       set: { data: JSON.stringify(next) },
     });
-  // Apply integration changes to process.env so other modules pick them up.
   applyIntegrationsToEnv(next.integrations);
   return next;
 }
 
 /**
- * Mirror integration values to process.env so libraries that read from
- * env (Clerk middleware, OpenAI client) can use them.
- * Only fills env vars that are EMPTY — never overwrites an explicit env value.
+ * Mirror integration values to process.env so libs that read from
+ * env (OpenAI client) can use them. Only OpenAI keys are managed here now.
  */
 export function applyIntegrationsToEnv(i: IntegrationsConfig, force = true): void {
   if (force || !process.env.AI_INTEGRATIONS_OPENAI_API_KEY) {
@@ -253,11 +260,5 @@ export function applyIntegrationsToEnv(i: IntegrationsConfig, force = true): voi
   }
   if (force || !process.env.AI_INTEGRATIONS_OPENAI_BASE_URL) {
     if (i.openaiBaseUrl) process.env.AI_INTEGRATIONS_OPENAI_BASE_URL = i.openaiBaseUrl;
-  }
-  if (force || !process.env.CLERK_PUBLISHABLE_KEY) {
-    if (i.clerkPublishableKey) process.env.CLERK_PUBLISHABLE_KEY = i.clerkPublishableKey;
-  }
-  if (force || !process.env.CLERK_SECRET_KEY) {
-    if (i.clerkSecretKey) process.env.CLERK_SECRET_KEY = i.clerkSecretKey;
   }
 }

@@ -7,7 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/layout/admin-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -15,8 +17,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign, KeyRound, AlertTriangle } from "lucide-react";
+import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign, KeyRound, Lock } from "lucide-react";
 import { AdSlot, type AdSlotName } from "@/components/ad-slot";
+import { useChangePassword } from "@/lib/auth";
 
 const AD_SLOTS: { name: AdSlotName; label: string; description: string }[] = [
   { name: "header", label: "Header Banner", description: "Tampil di bawah header pada semua halaman." },
@@ -87,8 +90,6 @@ const settingsSchema = z.object({
   integrations: z.object({
     openaiApiKey: z.string(),
     openaiBaseUrl: z.string(),
-    clerkPublishableKey: z.string(),
-    clerkSecretKey: z.string(),
   }),
 });
 
@@ -130,8 +131,6 @@ export default function AdminSettings() {
       integrations: {
         openaiApiKey: "",
         openaiBaseUrl: "",
-        clerkPublishableKey: "",
-        clerkSecretKey: "",
       },
     },
   });
@@ -180,8 +179,6 @@ export default function AdminSettings() {
         integrations: {
           openaiApiKey: settings.integrations?.openaiApiKey ?? "",
           openaiBaseUrl: settings.integrations?.openaiBaseUrl ?? "",
-          clerkPublishableKey: settings.integrations?.clerkPublishableKey ?? "",
-          clerkSecretKey: settings.integrations?.clerkSecretKey ?? "",
         },
       });
     }
@@ -225,7 +222,7 @@ export default function AdminSettings() {
             </div>
 
             <Tabs defaultValue="umum" className="w-full">
-              <TabsList className="grid grid-cols-3 md:grid-cols-7 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
+              <TabsList className="grid grid-cols-3 md:grid-cols-8 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
                 <TabsTrigger value="umum" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <Globe className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Umum</span>
                 </TabsTrigger>
@@ -246,6 +243,9 @@ export default function AdminSettings() {
                 </TabsTrigger>
                 <TabsTrigger value="integrations" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <KeyRound className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">API Keys</span>
+                </TabsTrigger>
+                <TabsTrigger value="account" className="data-[state=active]:bg-background rounded-lg py-2.5">
+                  <Lock className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Akun</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -777,57 +777,10 @@ export default function AdminSettings() {
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <KeyRound className="w-5 h-5" /> Clerk Auth
-                    </CardTitle>
-                    <CardDescription>
-                      Untuk login admin. Setelah disimpan, restart server agar perubahan aktif.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="rounded-md border border-amber-300/50 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-900 dark:text-amber-200 flex gap-2">
-                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-                      <span>
-                        Kunci Clerk dibaca saat server start. Setelah Anda menyimpan kunci baru, jalankan{" "}
-                        <code className="font-mono text-xs">pm2 restart lirik-api</code> (atau restart workflow) supaya middleware auth ter-mount ulang.
-                      </span>
-                    </div>
-                    <FormField
-                      control={form.control}
-                      name="integrations.clerkPublishableKey"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Clerk Publishable Key</FormLabel>
-                          <FormControl>
-                            <Input placeholder="pk_test_... atau pk_live_..." {...field} />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="integrations.clerkSecretKey"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Clerk Secret Key</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="password"
-                              autoComplete="off"
-                              placeholder="sk_test_... atau sk_live_..."
-                              {...field}
-                            />
-                          </FormControl>
-                          <p className="text-xs text-muted-foreground">
-                            Disimpan terenkripsi. Field menampilkan masking setelah disimpan.
-                          </p>
-                        </FormItem>
-                      )}
-                    />
-                  </CardContent>
-                </Card>
+              </TabsContent>
+
+              <TabsContent value="account" className="space-y-4 outline-none">
+                <ChangePasswordCard />
               </TabsContent>
 
             </Tabs>
@@ -835,5 +788,97 @@ export default function AdminSettings() {
         </Form>
       </div>
     </AdminLayout>
+  );
+}
+
+function ChangePasswordCard() {
+  const { toast } = useToast();
+  const changePassword = useChangePassword();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (next.length < 8) {
+      toast({ title: "Password baru minimal 8 karakter", variant: "destructive" });
+      return;
+    }
+    if (next !== confirm) {
+      toast({ title: "Konfirmasi password tidak cocok", variant: "destructive" });
+      return;
+    }
+    try {
+      await changePassword.mutateAsync({ currentPassword: current, newPassword: next });
+      toast({ title: "Password berhasil diganti" });
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    } catch (err) {
+      toast({
+        title: "Gagal mengganti password",
+        description: err instanceof Error ? err.message : "Terjadi kesalahan",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Lock className="w-5 h-5" /> Ganti Password
+        </CardTitle>
+        <CardDescription>
+          Setelah mengganti password, Anda tetap masuk pada sesi ini. Sesi baru akan memerlukan password baru.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={onSubmit} className="space-y-4 max-w-md">
+          <div className="space-y-2">
+            <Label htmlFor="current-password">Password saat ini</Label>
+            <Input
+              id="current-password"
+              type="password"
+              autoComplete="current-password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="new-password">Password baru</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              placeholder="Minimal 8 karakter"
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm-password">Konfirmasi password baru</Label>
+            <Input
+              id="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              required
+            />
+          </div>
+          <Button type="submit" disabled={changePassword.isPending}>
+            {changePassword.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Simpan Password Baru
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

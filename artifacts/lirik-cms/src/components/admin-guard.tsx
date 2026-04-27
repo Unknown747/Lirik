@@ -1,18 +1,30 @@
 import type { ReactNode } from "react";
 import { Redirect } from "wouter";
-import { Show } from "@clerk/react";
-
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+import { Loader2 } from "lucide-react";
+import { useAuthStatus } from "@/lib/auth";
 
 export function AdminGuard({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <Show when="signed-in">{children}</Show>
-      <Show when="signed-out">
-        <Redirect to={`/sign-in?redirect_url=${encodeURIComponent(window.location.pathname)}`} />
-      </Show>
-    </>
-  );
-}
+  const { data, isLoading } = useAuthStatus();
 
-export { basePath };
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60dvh] items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return <Redirect to="/admin/login" />;
+  }
+
+  if (!data.hasAdmin) {
+    return <Redirect to="/admin/setup" />;
+  }
+
+  if (!data.signedIn) {
+    return <Redirect to="/admin/login" />;
+  }
+
+  return <>{children}</>;
+}

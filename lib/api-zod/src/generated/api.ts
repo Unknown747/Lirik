@@ -15,6 +15,61 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Auth status
+ */
+export const AuthStatusResponse = zod.object({
+  hasAdmin: zod.boolean(),
+  signedIn: zod.boolean(),
+});
+
+/**
+ * @summary One-time admin setup
+ */
+export const authSetupBodyPasswordMin = 8;
+
+export const AuthSetupBody = zod.object({
+  password: zod.string().min(authSetupBodyPasswordMin),
+});
+
+export const AuthSetupResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Admin login
+ */
+export const authLoginBodyPasswordMin = 8;
+
+export const AuthLoginBody = zod.object({
+  password: zod.string().min(authLoginBodyPasswordMin),
+});
+
+export const AuthLoginResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Admin logout
+ */
+export const AuthLogoutResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Change admin password
+ */
+export const authChangePasswordBodyNewPasswordMin = 8;
+
+export const AuthChangePasswordBody = zod.object({
+  currentPassword: zod.string(),
+  newPassword: zod.string().min(authChangePasswordBodyNewPasswordMin),
+});
+
+export const AuthChangePasswordResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
  * @summary List songs
  */
 export const listSongsQueryPageDefault = 1;
@@ -399,8 +454,6 @@ export const GetSettingsResponse = zod.object({
   integrations: zod.object({
     openaiApiKey: zod.string(),
     openaiBaseUrl: zod.string(),
-    clerkPublishableKey: zod.string(),
-    clerkSecretKey: zod.string(),
   }),
 });
 
@@ -445,8 +498,6 @@ export const UpdateSettingsBody = zod.object({
     .object({
       openaiApiKey: zod.string(),
       openaiBaseUrl: zod.string(),
-      clerkPublishableKey: zod.string(),
-      clerkSecretKey: zod.string(),
     })
     .optional(),
 });
@@ -489,8 +540,6 @@ export const UpdateSettingsResponse = zod.object({
   integrations: zod.object({
     openaiApiKey: zod.string(),
     openaiBaseUrl: zod.string(),
-    clerkPublishableKey: zod.string(),
-    clerkSecretKey: zod.string(),
   }),
 });
 

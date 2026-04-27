@@ -9,6 +9,4 @@
 export interface Integrations {
   openaiApiKey: string;
   openaiBaseUrl: string;
-  clerkPublishableKey: string;
-  clerkSecretKey: string;
 }

@@ -173,10 +173,10 @@ SESSION_SECRET=$SESSION_SECRET
 PORT_API=$PORT_API
 PORT_WEB=$PORT_WEB
 
-# === Auth (Clerk) — bisa juga diisi dari panel Admin > API Keys ===
-CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-VITE_CLERK_PUBLISHABLE_KEY=
+# === Auth ===
+# Login admin pakai password sederhana. Setelah server hidup, buka /admin/setup
+# untuk membuat password admin pertama kali.
+# SESSION_SECRET di atas dipakai untuk menandatangani cookie sesi.
 
 # === OpenAI — bisa juga diisi dari panel Admin > API Keys ===
 AI_INTEGRATIONS_OPENAI_BASE_URL=https://api.openai.com/v1
@@ -317,11 +317,10 @@ $( [[ -n "$DOMAIN" ]] && echo "  URL Publik   : http${INSTALL_SSL:+s}://$DOMAIN"
     (sudah disimpan di .env)
 
   Langkah berikutnya:
-    1. Buka panel Admin di /admin/login
-    2. Masuk ke menu Pengaturan > API Keys
-    3. Isi kunci OpenAI dan/atau Clerk lalu Simpan
-    4. Untuk Clerk, restart proses:
-         sudo -u $PM2_USER pm2 restart lirik-api
+    1. Buka panel Admin di /admin (akan diarahkan ke /admin/setup)
+    2. Buat password admin pertama (min 8 karakter)
+    3. Masuk ke menu Pengaturan > API Keys, isi kunci OpenAI lalu Simpan
+    4. Ganti password kapan saja di Pengaturan > Akun
 
   Perintah PM2 berguna:
     pm2 status

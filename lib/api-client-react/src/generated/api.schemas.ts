@@ -172,8 +172,26 @@ export interface TaxonomyTerm {
 export interface Integrations {
   openaiApiKey: string;
   openaiBaseUrl: string;
-  clerkPublishableKey: string;
-  clerkSecretKey: string;
+}
+
+export interface AuthStatus {
+  hasAdmin: boolean;
+  signedIn: boolean;
+}
+
+export interface PasswordInput {
+  /** @minLength 8 */
+  password: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  /** @minLength 8 */
+  newPassword: string;
+}
+
+export interface OkResponse {
+  ok: boolean;
 }
 
 export interface AdSlotConfig {

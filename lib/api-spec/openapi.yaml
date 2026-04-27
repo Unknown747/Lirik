@@ -32,6 +32,81 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /auth/status:
+    get:
+      operationId: authStatus
+      tags: [auth]
+      summary: Auth status
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthStatus" }
+
+  /auth/setup:
+    post:
+      operationId: authSetup
+      tags: [auth]
+      summary: One-time admin setup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordInput" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /auth/login:
+    post:
+      operationId: authLogin
+      tags: [auth]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordInput" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /auth/logout:
+    post:
+      operationId: authLogout
+      tags: [auth]
+      summary: Admin logout
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
+  /auth/change-password:
+    post:
+      operationId: authChangePassword
+      tags: [auth]
+      summary: Change admin password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordInput" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResponse" }
+
   /songs:
     get:
       operationId: listSongs
@@ -735,12 +810,36 @@ components:
 
     Integrations:
       type: object
-      required: [openaiApiKey, openaiBaseUrl, clerkPublishableKey, clerkSecretKey]
+      required: [openaiApiKey, openaiBaseUrl]
       properties:
         openaiApiKey: { type: string }
         openaiBaseUrl: { type: string }
-        clerkPublishableKey: { type: string }
-        clerkSecretKey: { type: string }
+
+    AuthStatus:
+      type: object
+      required: [hasAdmin, signedIn]
+      properties:
+        hasAdmin: { type: boolean }
+        signedIn: { type: boolean }
+
+    PasswordInput:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8 }
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 8 }
+
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
 
     AdSlotConfig:
       type: object

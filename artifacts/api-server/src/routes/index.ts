@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
 import songsRouter from "./songs";
 import artistsRouter from "./artists";
 import statsRouter from "./stats";
@@ -13,6 +14,7 @@ import communityRouter from "./community";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
 router.use(songsRouter);
 router.use(artistsRouter);
 router.use(statsRouter);

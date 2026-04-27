@@ -95,20 +95,14 @@ Setelah selesai, situs siap di `https://lirik.contoh.com`.
 
 Setelah instalasi, **semua kunci API bisa diatur langsung dari panel Admin**, tidak perlu edit file:
 
-1. Buka `https://domain-anda.com/admin/login`
-2. Login dengan akun Clerk Anda (sekali pakai env var dulu — lihat catatan di bawah).
-3. Buka menu **Pengaturan → API Keys**.
-4. Isi:
+1. Buka `https://domain-anda.com/admin` — pertama kali Anda akan diarahkan ke `/admin/setup` untuk membuat password admin.
+2. Setelah masuk, buka menu **Pengaturan → API Keys**.
+3. Isi:
    - **OpenAI API Key** (mulai dengan `sk-...`) — langsung aktif tanpa restart.
    - **OpenAI Base URL** (kosongkan untuk default, atau isi Azure/OpenRouter).
-   - **Clerk Publishable Key** dan **Clerk Secret Key**.
-5. Klik **Simpan Pengaturan**.
-6. Untuk perubahan **Clerk**, jalankan restart sekali agar middleware auth ter-mount ulang:
-   ```bash
-   pm2 restart lirik-api
-   ```
+4. Klik **Simpan Pengaturan**.
 
-> **Catatan first-boot:** Karena Clerk dipakai untuk login, Anda butuh sekali set `CLERK_PUBLISHABLE_KEY` dan `CLERK_SECRET_KEY` di file `.env` agar bisa login pertama kali. Setelah itu semua kunci bisa dikelola dari panel.
+> **Login admin (first-boot):** Setelah server hidup, buka `https://lirik.example.com/admin` di browser. Anda akan otomatis dialihkan ke halaman **Setup** untuk membuat password admin pertama kali. Setelah itu, password disimpan terenkripsi (scrypt) di database. Untuk mengganti password, buka **Pengaturan → Akun**.
 
 Kunci di database **disimpan terenkripsi-as-stored** dan **dimasking** saat dikirim balik ke browser (`sk_test_...abcd`). Menyimpan ulang form tanpa mengubah field bertopeng tidak akan menimpa nilai aslinya.
 
@@ -190,11 +184,8 @@ DATABASE_URL=postgres://lirik_cms:PASSWORD@127.0.0.1:5432/lirik_cms
 NODE_ENV=production
 SESSION_SECRET=ganti_dengan_random_64_char
 
-# Cukup diisi sekali untuk first-boot. Setelahnya kelola dari Admin > API Keys.
-CLERK_PUBLISHABLE_KEY=pk_live_xxx
-CLERK_SECRET_KEY=sk_live_xxx
-VITE_CLERK_PUBLISHABLE_KEY=pk_live_xxx
-
+# Login admin pakai password sederhana — buat di /admin/setup setelah server hidup.
+# Kunci OpenAI bisa dikosongkan dan diisi belakangan dari Admin > API Keys.
 AI_INTEGRATIONS_OPENAI_BASE_URL=https://api.openai.com/v1
 AI_INTEGRATIONS_OPENAI_API_KEY=sk-xxx
 ```
@@ -206,7 +197,8 @@ AI_INTEGRATIONS_OPENAI_API_KEY=sk-xxx
 | Gejala                                  | Kemungkinan penyebab + solusi                                                                                           |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `pm2 status` menunjukkan errored        | Cek `pm2 logs lirik-api` — biasanya `DATABASE_URL` salah atau Postgres belum jalan (`systemctl status postgresql`).     |
-| Login admin balik ke halaman login terus | Clerk env belum ter-set saat boot. Isi `.env`, lalu `pm2 restart lirik-api`.                                            |
+| Login admin balik ke halaman login terus | Cookie sesi tidak terkirim — pastikan domain web & API sama (atau gunakan reverse-proxy yang me-rewrite path `/api`). Cek juga bahwa `SESSION_SECRET` di `.env` tidak kosong. |
+| Lupa password admin                     | Hapus baris `auth` di tabel `settings` (kolom `value` JSON), lalu buka `/admin` lagi → Anda akan diarahkan ke halaman setup untuk membuat password baru. |
 | AI generate gagal `401`                 | Kunci OpenAI salah/expired. Buka Admin → API Keys, isi ulang, klik Simpan.                                              |
 | Site mati setelah reboot                | PM2 startup belum dipasang. Jalankan `pm2 startup systemd` lalu `pm2 save`.                                             |
 | Port 80/443 tidak bisa diakses          | Cek firewall: `sudo ufw status` (di VPS) dan firewall di provider.                                                      |
