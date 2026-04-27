@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Lirik CMS"
+version = "1.0.0"
+id = "artifacts/lirik-cms"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23284
+
+[services.development]
+run = "pnpm --filter @workspace/lirik-cms run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lirik-cms", "run", "build" ]
+publicDir = "artifacts/lirik-cms/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23284"
+BASE_PATH = "/"

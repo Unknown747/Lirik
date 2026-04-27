@@ -3,20 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Lirik CMS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: songs
+  - name: artists
+  - name: stats
+  - name: sitemap
+  - name: settings
+  - name: ai
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +28,597 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /songs:
+    get:
+      operationId: listSongs
+      tags: [songs]
+      summary: List songs
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: artist
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, draft, published, scheduled] }
+        - in: query
+          name: language
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [recent, popular, alphabetical], default: recent }
+      responses:
+        "200":
+          description: List of songs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SongList"
+    post:
+      operationId: createSong
+      tags: [songs]
+      summary: Create a new song
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SongInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Song"
+
+  /songs/{id}:
+    get:
+      operationId: getSong
+      tags: [songs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Song
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Song"
+        "404":
+          description: Not found
+    put:
+      operationId: updateSong
+      tags: [songs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SongInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Song"
+    delete:
+      operationId: deleteSong
+      tags: [songs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /songs/by-slug/{slug}:
+    get:
+      operationId: getSongBySlug
+      tags: [songs]
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Song
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Song"
+        "404":
+          description: Not found
+
+  /songs/{id}/view:
+    post:
+      operationId: trackSongView
+      tags: [songs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: View counted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ViewCount"
+
+  /songs/{id}/related:
+    get:
+      operationId: getRelatedSongs
+      tags: [songs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Related songs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SongSummary"
+
+  /artists:
+    get:
+      operationId: listArtists
+      tags: [artists]
+      responses:
+        "200":
+          description: Artist list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Artist"
+
+  /artists/{slug}:
+    get:
+      operationId: getArtistDetail
+      tags: [artists]
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Artist detail with songs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistDetail"
+        "404":
+          description: Not found
+
+  /stats:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Dashboard summary
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /sitemap:
+    get:
+      operationId: getSitemap
+      tags: [sitemap]
+      summary: Sitemap entries for all published songs
+      responses:
+        "200":
+          description: Sitemap entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SitemapEntry"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /ai/generate-lyrics:
+    post:
+      operationId: aiGenerateLyrics
+      tags: [ai]
+      summary: Generate lyrics content with AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateLyricsInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedLyrics"
+
+  /ai/generate-cover:
+    post:
+      operationId: aiGenerateCover
+      tags: [ai]
+      summary: Generate cover image with AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateCoverInput"
+      responses:
+        "200":
+          description: Image data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedImage"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
+    Song:
+      type: object
+      required:
+        [
+          id,
+          slug,
+          title,
+          artist,
+          artistSlug,
+          lyrics,
+          status,
+          language,
+          tags,
+          facts,
+          views,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        artist: { type: string }
+        artistSlug: { type: string }
+        year: { type: integer, nullable: true }
+        genre: { type: string, nullable: true }
+        lyrics: { type: string, description: "HTML rich text from WYSIWYG" }
+        meaning: { type: string, nullable: true }
+        facts:
+          type: array
+          items: { type: string }
+        coverImage: { type: string, nullable: true }
+        coverAlt: { type: string, nullable: true }
+        metaTitle: { type: string, nullable: true }
+        metaDescription: { type: string, nullable: true }
+        focusKeyword: { type: string, nullable: true }
+        tags:
+          type: array
+          items: { type: string }
+        language: { type: string }
+        status: { type: string, enum: [draft, published, scheduled] }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+        views: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    SongSummary:
+      type: object
+      required: [id, slug, title, artist, artistSlug, status, views, createdAt]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        artist: { type: string }
+        artistSlug: { type: string }
+        year: { type: integer, nullable: true }
+        genre: { type: string, nullable: true }
+        coverImage: { type: string, nullable: true }
+        status: { type: string, enum: [draft, published, scheduled] }
+        language: { type: string, nullable: true }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        views: { type: integer }
+        createdAt: { type: string, format: date-time }
+
+    SongList:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SongSummary"
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    SongInput:
+      type: object
+      required: [title, artist, lyrics]
+      properties:
+        title: { type: string, minLength: 1 }
+        artist: { type: string, minLength: 1 }
+        slug: { type: string, nullable: true, description: "Auto-generated if omitted" }
+        year: { type: integer, nullable: true }
+        genre: { type: string, nullable: true }
+        lyrics: { type: string, minLength: 1 }
+        meaning: { type: string, nullable: true }
+        facts:
+          type: array
+          items: { type: string }
+        coverImage: { type: string, nullable: true }
+        coverAlt: { type: string, nullable: true }
+        metaTitle: { type: string, nullable: true }
+        metaDescription: { type: string, nullable: true }
+        focusKeyword: { type: string, nullable: true }
+        tags:
+          type: array
+          items: { type: string }
+        language: { type: string, nullable: true }
+        status: { type: string, enum: [draft, published, scheduled] }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        scheduledAt: { type: string, format: date-time, nullable: true }
+
+    ViewCount:
+      type: object
+      required: [views]
+      properties:
+        views: { type: integer }
+
+    Artist:
+      type: object
+      required: [name, slug, songCount]
+      properties:
+        name: { type: string }
+        slug: { type: string }
+        songCount: { type: integer }
+        latestCover: { type: string, nullable: true }
+
+    ArtistDetail:
+      type: object
+      required: [name, slug, songCount, songs]
+      properties:
+        name: { type: string }
+        slug: { type: string }
+        songCount: { type: integer }
+        latestCover: { type: string, nullable: true }
+        totalViews: { type: integer }
+        songs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SongSummary"
+
+    DashboardStats:
+      type: object
+      required:
+        [totalSongs, publishedCount, draftCount, scheduledCount, totalViews, recentSongs, topSongs, topArtists, languageBreakdown]
+      properties:
+        totalSongs: { type: integer }
+        publishedCount: { type: integer }
+        draftCount: { type: integer }
+        scheduledCount: { type: integer }
+        totalViews: { type: integer }
+        totalArtists: { type: integer }
+        recentSongs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SongSummary"
+        topSongs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SongSummary"
+        topArtists:
+          type: array
+          items:
+            $ref: "#/components/schemas/Artist"
+        languageBreakdown:
+          type: array
+          items:
+            type: object
+            required: [language, count]
+            properties:
+              language: { type: string }
+              count: { type: integer }
+
+    SitemapEntry:
+      type: object
+      required: [slug, updatedAt]
+      properties:
+        slug: { type: string }
+        updatedAt: { type: string, format: date-time }
+        type: { type: string, enum: [song, artist, page] }
+
+    Settings:
+      type: object
+      required:
+        [
+          siteName,
+          siteTagline,
+          siteDescription,
+          siteUrl,
+          defaultLanguage,
+          metaTitleTemplate,
+          metaDescriptionTemplate,
+          enableSchema,
+          enableSitemap,
+          enableCache,
+          cacheTtlSeconds,
+          enableLazyLoad,
+          enableImageCompression,
+          imageQuality,
+          enableWebp,
+          minifyAssets,
+          preconnectGoogleFonts,
+          enableMultilingual,
+          enabledLanguages,
+          themeMode,
+          accentColor,
+          adsenseEnabled,
+          adsenseSlot,
+        ]
+      properties:
+        siteName: { type: string }
+        siteTagline: { type: string }
+        siteDescription: { type: string }
+        siteUrl: { type: string }
+        defaultLanguage: { type: string }
+        metaTitleTemplate: { type: string }
+        metaDescriptionTemplate: { type: string }
+        enableSchema: { type: boolean }
+        enableSitemap: { type: boolean }
+        enableCache: { type: boolean }
+        cacheTtlSeconds: { type: integer }
+        enableLazyLoad: { type: boolean }
+        enableImageCompression: { type: boolean }
+        imageQuality: { type: integer }
+        enableWebp: { type: boolean }
+        minifyAssets: { type: boolean }
+        preconnectGoogleFonts: { type: boolean }
+        enableMultilingual: { type: boolean }
+        enabledLanguages:
+          type: array
+          items: { type: string }
+        themeMode: { type: string, enum: [light, dark, auto] }
+        accentColor: { type: string }
+        adsenseEnabled: { type: boolean }
+        adsenseSlot: { type: string }
+
+    SettingsInput:
+      type: object
+      properties:
+        siteName: { type: string }
+        siteTagline: { type: string }
+        siteDescription: { type: string }
+        siteUrl: { type: string }
+        defaultLanguage: { type: string }
+        metaTitleTemplate: { type: string }
+        metaDescriptionTemplate: { type: string }
+        enableSchema: { type: boolean }
+        enableSitemap: { type: boolean }
+        enableCache: { type: boolean }
+        cacheTtlSeconds: { type: integer }
+        enableLazyLoad: { type: boolean }
+        enableImageCompression: { type: boolean }
+        imageQuality: { type: integer }
+        enableWebp: { type: boolean }
+        minifyAssets: { type: boolean }
+        preconnectGoogleFonts: { type: boolean }
+        enableMultilingual: { type: boolean }
+        enabledLanguages:
+          type: array
+          items: { type: string }
+        themeMode: { type: string, enum: [light, dark, auto] }
+        accentColor: { type: string }
+        adsenseEnabled: { type: boolean }
+        adsenseSlot: { type: string }
+
+    GenerateLyricsInput:
+      type: object
+      required: [title, artist]
+      properties:
+        title: { type: string }
+        artist: { type: string }
+        year: { type: integer, nullable: true }
+        genre: { type: string, nullable: true }
+        language: { type: string, nullable: true }
+
+    GeneratedLyrics:
+      type: object
+      required: [title, artist, lyrics, facts, meaning, metaTitle, metaDescription, tags]
+      properties:
+        title: { type: string }
+        artist: { type: string }
+        year: { type: integer, nullable: true }
+        lyrics: { type: string, description: "HTML formatted lyrics" }
+        facts:
+          type: array
+          items: { type: string }
+        meaning: { type: string }
+        metaTitle: { type: string }
+        metaDescription: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        focusKeyword: { type: string }
+        coverAlt: { type: string }
+
+    GenerateCoverInput:
+      type: object
+      required: [title, artist]
+      properties:
+        title: { type: string }
+        artist: { type: string }
+        genre: { type: string, nullable: true }
+
+    GeneratedImage:
+      type: object
+      required: [dataUrl]
+      properties:
+        dataUrl: { type: string, description: "data:image/png;base64,... URL" }

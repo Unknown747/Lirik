@@ -1,0 +1,277 @@
+import { useEffect } from "react";
+import { useLocation, useParams, Link } from "wouter";
+import { 
+  useGetSongBySlug, 
+  useGetRelatedSongs, 
+  useTrackSongView, 
+  useGetSettings 
+} from "@workspace/api-client-react";
+import { PublicLayout } from "@/components/layout/public-layout";
+import { useSeo } from "@/hooks/use-seo";
+import { formatRelativeTime } from "@/lib/format-date";
+import { 
+  Music, 
+  Share2, 
+  Facebook, 
+  Twitter, 
+  Calendar,
+  Hash,
+  Info
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+export default function SongDetail() {
+  const { slug } = useParams<{ slug: string }>();
+  const [location] = useLocation();
+  
+  const { data: song, isLoading, error } = useGetSongBySlug(slug || "");
+  const { data: relatedSongs } = useGetRelatedSongs(song?.id || "", {
+    query: { enabled: !!song?.id }
+  });
+  const { data: settings } = useGetSettings();
+  
+  const trackView = useTrackSongView();
+
+  useEffect(() => {
+    if (song?.id) {
+      trackView.mutate({ id: song.id });
+    }
+  }, [song?.id]);
+
+  useSeo({
+    title: song ? `Lirik Lagu ${song.title} - ${song.artist} | ${settings?.siteName || "Lirik CMS"}` : "Loading...",
+    description: song?.metaDescription || song?.meaning?.substring(0, 155) || `Lirik dan makna lagu ${song?.title} oleh ${song?.artist}.`,
+    image: song?.coverImage || undefined,
+    url: typeof window !== 'undefined' ? window.location.href : '',
+    keywords: song?.tags || [song?.title || "", song?.artist || "", "lirik lagu"]
+  });
+
+  useEffect(() => {
+    if (song && settings?.enableSchema) {
+      const schema = {
+        "@context": "https://schema.org",
+        "@type": "MusicComposition",
+        "name": song.title,
+        "composer": {
+          "@type": "Person",
+          "name": song.artist
+        },
+        "description": song.metaDescription || `Lirik lagu ${song.title}`,
+        "image": song.coverImage,
+        "datePublished": song.publishedAt || song.createdAt
+      };
+      
+      const script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.text = JSON.stringify(schema);
+      document.head.appendChild(script);
+      
+      return () => {
+        document.head.removeChild(script);
+      };
+    }
+  }, [song, settings]);
+
+  if (isLoading) {
+    return (
+      <PublicLayout>
+        <div className="animate-pulse space-y-8 max-w-3xl mx-auto">
+          <div className="h-64 bg-muted rounded-2xl w-full"></div>
+          <div className="h-12 bg-muted rounded w-3/4"></div>
+          <div className="h-6 bg-muted rounded w-1/4"></div>
+          <div className="space-y-4 pt-8">
+            <div className="h-4 bg-muted rounded w-full"></div>
+            <div className="h-4 bg-muted rounded w-5/6"></div>
+            <div className="h-4 bg-muted rounded w-4/6"></div>
+          </div>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  if (error || !song) {
+    return (
+      <PublicLayout>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <Music className="h-16 w-16 text-muted-foreground mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Lagu Tidak Ditemukan</h1>
+          <p className="text-muted-foreground mb-6">Maaf, lirik lagu yang Anda cari tidak tersedia.</p>
+          <Button asChild>
+            <Link href="/">Kembali ke Beranda</Link>
+          </Button>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  return (
+    <PublicLayout>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-12">
+        {/* Main Content */}
+        <article className="lg:col-span-2 space-y-8">
+          {/* Breadcrumbs */}
+          <nav className="flex text-sm text-muted-foreground" aria-label="Breadcrumb">
+            <ol className="inline-flex items-center space-x-1 md:space-x-3">
+              <li className="inline-flex items-center">
+                <Link href="/" className="hover:text-primary transition-colors">Beranda</Link>
+              </li>
+              <li>
+                <div className="flex items-center">
+                  <span className="mx-2">/</span>
+                  <Link href={`/artist/${song.artistSlug}`} className="hover:text-primary transition-colors">
+                    {song.artist}
+                  </Link>
+                </div>
+              </li>
+              <li aria-current="page">
+                <div className="flex items-center text-foreground font-medium">
+                  <span className="mx-2 text-muted-foreground">/</span>
+                  {song.title}
+                </div>
+              </li>
+            </ol>
+          </nav>
+
+          {/* Header */}
+          <header className="space-y-6">
+            <div className="aspect-video w-full rounded-2xl overflow-hidden bg-muted relative">
+              {song.coverImage ? (
+                <img 
+                  src={song.coverImage} 
+                  alt={song.coverAlt || `Cover ${song.title}`} 
+                  className="w-full h-full object-cover"
+                  loading={settings?.enableLazyLoad ? "lazy" : "eager"}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-primary/20">
+                  <Music className="w-24 h-24" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+              <div className="absolute bottom-0 left-0 p-6 text-white w-full">
+                <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-2 font-serif italic">
+                  Lirik Lagu {song.title} - {song.artist}
+                </h1>
+                <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-white/80">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-4 h-4" />
+                    {song.year || "Tidak diketahui"}
+                  </span>
+                  {song.genre && (
+                    <span className="flex items-center gap-1">
+                      <Hash className="w-4 h-4" />
+                      {song.genre}
+                    </span>
+                  )}
+                  <span>
+                    Dilihat {song.views} kali
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-b pb-4">
+              <h2 className="text-xl md:text-2xl font-bold">
+                {song.artist} - {song.title}
+              </h2>
+              
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => {
+                  if (navigator.share) {
+                    navigator.share({
+                      title: `Lirik Lagu ${song.title} - ${song.artist}`,
+                      url: window.location.href
+                    });
+                  }
+                }}>
+                  <Share2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">Bagikan</span>
+                </Button>
+              </div>
+            </div>
+          </header>
+
+          {/* Lyrics Content */}
+          <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:font-serif prose-headings:italic prose-a:text-primary hover:prose-a:text-primary/80 prose-p:leading-relaxed text-lg" 
+               dangerouslySetInnerHTML={{ __html: song.lyrics }} />
+
+          {/* Tags */}
+          {song.tags && song.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-6 border-t mt-8">
+              {song.tags.map(tag => (
+                <Badge key={tag} variant="secondary" className="hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer">
+                  #{tag}
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          {/* Meaning */}
+          {song.meaning && (
+            <section className="bg-primary/5 rounded-2xl p-6 md:p-8 mt-12 border border-primary/10">
+              <h2 className="text-2xl font-bold mb-4 font-serif italic flex items-center gap-2">
+                <Info className="w-6 h-6 text-primary" />
+                Makna Lagu
+              </h2>
+              <div className="prose dark:prose-invert max-w-none text-muted-foreground leading-relaxed">
+                <p>{song.meaning}</p>
+              </div>
+            </section>
+          )}
+
+          {/* Facts */}
+          {song.facts && song.facts.length > 0 && (
+            <section className="mt-12">
+              <h2 className="text-2xl font-bold mb-6 font-serif italic">Fakta Singkat Lagu</h2>
+              <ul className="space-y-3">
+                {song.facts.map((fact, index) => (
+                  <li key={index} className="flex gap-3 text-muted-foreground">
+                    <span className="text-primary font-bold">•</span>
+                    <span>{fact}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+
+        {/* Sidebar */}
+        <aside className="space-y-8">
+          <div className="sticky top-24">
+            <h3 className="text-xl font-bold mb-6 border-b pb-2">Lagu Lain dari {song.artist}</h3>
+            {relatedSongs && relatedSongs.length > 0 ? (
+              <div className="space-y-4">
+                {relatedSongs.map(related => (
+                  <Link key={related.id} href={`/${related.slug}`} className="flex items-center gap-3 group">
+                    <div className="w-16 h-16 rounded-md bg-muted overflow-hidden shrink-0">
+                      {related.coverImage ? (
+                        <img src={related.coverImage} alt={related.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-primary/5 text-primary">
+                          <Music className="w-6 h-6 opacity-50" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-semibold text-sm truncate group-hover:text-primary transition-colors">{related.title}</h4>
+                      <p className="text-xs text-muted-foreground truncate">{formatRelativeTime(related.publishedAt || related.createdAt)}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Belum ada lagu lain dari artis ini.</p>
+            )}
+
+            <div className="mt-8 p-6 bg-muted/30 rounded-xl text-center border">
+              <h4 className="font-semibold mb-2">Punya request lirik?</h4>
+              <p className="text-sm text-muted-foreground mb-4">Beri tahu kami lagu apa yang ingin kamu nyanyikan selanjutnya.</p>
+              <Button variant="outline" className="w-full">Kirim Request</Button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </PublicLayout>
+  );
+}
