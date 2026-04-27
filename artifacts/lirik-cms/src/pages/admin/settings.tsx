@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign } from "lucide-react";
+import { Save, Loader2, Globe, Search, Zap, Image as ImageIcon, Languages, DollarSign, KeyRound, AlertTriangle } from "lucide-react";
 import { AdSlot, type AdSlotName } from "@/components/ad-slot";
 
 const AD_SLOTS: { name: AdSlotName; label: string; description: string }[] = [
@@ -83,6 +83,13 @@ const settingsSchema = z.object({
   adsenseSlot: z.string(),
 
   ads: adsSchema,
+
+  integrations: z.object({
+    openaiApiKey: z.string(),
+    openaiBaseUrl: z.string(),
+    clerkPublishableKey: z.string(),
+    clerkSecretKey: z.string(),
+  }),
 });
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
@@ -120,6 +127,12 @@ export default function AdminSettings() {
       adsenseEnabled: false,
       adsenseSlot: "",
       ads: defaultAds,
+      integrations: {
+        openaiApiKey: "",
+        openaiBaseUrl: "",
+        clerkPublishableKey: "",
+        clerkSecretKey: "",
+      },
     },
   });
 
@@ -164,6 +177,12 @@ export default function AdminSettings() {
             {} as Record<string, { enabled: boolean; html: string }>,
           ),
         },
+        integrations: {
+          openaiApiKey: settings.integrations?.openaiApiKey ?? "",
+          openaiBaseUrl: settings.integrations?.openaiBaseUrl ?? "",
+          clerkPublishableKey: settings.integrations?.clerkPublishableKey ?? "",
+          clerkSecretKey: settings.integrations?.clerkSecretKey ?? "",
+        },
       });
     }
   }, [settings, form]);
@@ -206,7 +225,7 @@ export default function AdminSettings() {
             </div>
 
             <Tabs defaultValue="umum" className="w-full">
-              <TabsList className="grid grid-cols-3 md:grid-cols-6 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
+              <TabsList className="grid grid-cols-3 md:grid-cols-7 h-auto p-1 bg-muted/50 w-full rounded-xl gap-1 mb-6">
                 <TabsTrigger value="umum" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <Globe className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Umum</span>
                 </TabsTrigger>
@@ -224,6 +243,9 @@ export default function AdminSettings() {
                 </TabsTrigger>
                 <TabsTrigger value="ads" className="data-[state=active]:bg-background rounded-lg py-2.5">
                   <DollarSign className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Iklan</span>
+                </TabsTrigger>
+                <TabsTrigger value="integrations" className="data-[state=active]:bg-background rounded-lg py-2.5">
+                  <KeyRound className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">API Keys</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -699,6 +721,111 @@ export default function AdminSettings() {
                         )}
                       />
                     )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="integrations" className="space-y-4 outline-none">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <KeyRound className="w-5 h-5" /> OpenAI
+                    </CardTitle>
+                    <CardDescription>
+                      Digunakan untuk fitur Generate Lirik &amp; Cover otomatis. Perubahan langsung aktif tanpa restart.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="integrations.openaiApiKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>OpenAI API Key</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="off"
+                              placeholder="sk-..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Disimpan terenkripsi di database. Field menampilkan nilai yang dimaskingsetelah disimpan — kosongkan dan ketik baru untuk mengganti.
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="integrations.openaiBaseUrl"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>OpenAI Base URL</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="https://api.openai.com/v1"
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Kosongkan untuk memakai default OpenAI. Bisa diisi endpoint kompatibel (Azure, OpenRouter, dll.).
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <KeyRound className="w-5 h-5" /> Clerk Auth
+                    </CardTitle>
+                    <CardDescription>
+                      Untuk login admin. Setelah disimpan, restart server agar perubahan aktif.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="rounded-md border border-amber-300/50 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-900 dark:text-amber-200 flex gap-2">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                      <span>
+                        Kunci Clerk dibaca saat server start. Setelah Anda menyimpan kunci baru, jalankan{" "}
+                        <code className="font-mono text-xs">pm2 restart lirik-api</code> (atau restart workflow) supaya middleware auth ter-mount ulang.
+                      </span>
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="integrations.clerkPublishableKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Clerk Publishable Key</FormLabel>
+                          <FormControl>
+                            <Input placeholder="pk_test_... atau pk_live_..." {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="integrations.clerkSecretKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Clerk Secret Key</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="off"
+                              placeholder="sk_test_... atau sk_live_..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Disimpan terenkripsi. Field menampilkan masking setelah disimpan.
+                          </p>
+                        </FormItem>
+                      )}
+                    />
                   </CardContent>
                 </Card>
               </TabsContent>

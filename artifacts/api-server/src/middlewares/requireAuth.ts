@@ -11,8 +11,14 @@ declare global {
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  const auth = getAuth(req);
-  const userId = (auth?.sessionClaims as { userId?: string } | undefined)?.userId ?? auth?.userId;
+  let userId: string | null | undefined;
+  try {
+    const auth = getAuth(req);
+    userId = (auth?.sessionClaims as { userId?: string } | undefined)?.userId ?? auth?.userId;
+  } catch {
+    // Clerk middleware tidak ter-mount (kunci belum dikonfigurasi).
+    userId = null;
+  }
   if (!userId) {
     res.status(401).json({ error: "Unauthorized" });
     return;

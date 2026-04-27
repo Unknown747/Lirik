@@ -396,6 +396,12 @@ export const GetSettingsResponse = zod.object({
       }),
     ),
   }),
+  integrations: zod.object({
+    openaiApiKey: zod.string(),
+    openaiBaseUrl: zod.string(),
+    clerkPublishableKey: zod.string(),
+    clerkSecretKey: zod.string(),
+  }),
 });
 
 export const UpdateSettingsBody = zod.object({
@@ -435,6 +441,14 @@ export const UpdateSettingsBody = zod.object({
       ),
     })
     .optional(),
+  integrations: zod
+    .object({
+      openaiApiKey: zod.string(),
+      openaiBaseUrl: zod.string(),
+      clerkPublishableKey: zod.string(),
+      clerkSecretKey: zod.string(),
+    })
+    .optional(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -471,6 +485,12 @@ export const UpdateSettingsResponse = zod.object({
         html: zod.string(),
       }),
     ),
+  }),
+  integrations: zod.object({
+    openaiApiKey: zod.string(),
+    openaiBaseUrl: zod.string(),
+    clerkPublishableKey: zod.string(),
+    clerkSecretKey: zod.string(),
   }),
 });
 

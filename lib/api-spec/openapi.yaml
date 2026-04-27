@@ -733,6 +733,15 @@ components:
         slug: { type: string }
         count: { type: integer }
 
+    Integrations:
+      type: object
+      required: [openaiApiKey, openaiBaseUrl, clerkPublishableKey, clerkSecretKey]
+      properties:
+        openaiApiKey: { type: string }
+        openaiBaseUrl: { type: string }
+        clerkPublishableKey: { type: string }
+        clerkSecretKey: { type: string }
+
     AdSlotConfig:
       type: object
       required: [enabled, html]
@@ -779,6 +788,7 @@ components:
           adsenseEnabled,
           adsenseSlot,
           ads,
+          integrations,
         ]
       properties:
         siteName: { type: string }
@@ -808,6 +818,8 @@ components:
         adsenseSlot: { type: string }
         ads:
           $ref: "#/components/schemas/Ads"
+        integrations:
+          $ref: "#/components/schemas/Integrations"
 
     SettingsInput:
       type: object
@@ -839,6 +851,8 @@ components:
         adsenseSlot: { type: string }
         ads:
           $ref: "#/components/schemas/Ads"
+        integrations:
+          $ref: "#/components/schemas/Integrations"
 
     GenerateLyricsInput:
       type: object

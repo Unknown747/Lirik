@@ -23,6 +23,7 @@ export * from "./generatedImage";
 export * from "./generatedLyrics";
 export * from "./generateLyricsInput";
 export * from "./healthStatus";
+export * from "./integrations";
 export * from "./listCommentsParams";
 export * from "./listCommentsStatus";
 export * from "./listSongRequestsParams";

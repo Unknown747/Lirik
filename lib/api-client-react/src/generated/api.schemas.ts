@@ -169,6 +169,13 @@ export interface TaxonomyTerm {
   count: number;
 }
 
+export interface Integrations {
+  openaiApiKey: string;
+  openaiBaseUrl: string;
+  clerkPublishableKey: string;
+  clerkSecretKey: string;
+}
+
 export interface AdSlotConfig {
   enabled: boolean;
   html: string;
@@ -216,6 +223,7 @@ export interface Settings {
   adsenseEnabled: boolean;
   adsenseSlot: string;
   ads: Ads;
+  integrations: Integrations;
 }
 
 export type SettingsInputThemeMode =
@@ -252,6 +260,7 @@ export interface SettingsInput {
   adsenseEnabled?: boolean;
   adsenseSlot?: string;
   ads?: Ads;
+  integrations?: Integrations;
 }
 
 export interface GenerateLyricsInput {
