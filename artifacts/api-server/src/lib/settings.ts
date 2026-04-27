@@ -28,6 +28,8 @@ export type AdsConfig = {
 export type IntegrationsConfig = {
   openaiApiKey: string;
   openaiBaseUrl: string;
+  geniusApiKey: string;
+  musixmatchApiKey: string;
 };
 
 export type AuthConfig = {
@@ -105,6 +107,8 @@ export const defaultSettings: AppSettings = {
   integrations: {
     openaiApiKey: "",
     openaiBaseUrl: "",
+    geniusApiKey: "",
+    musixmatchApiKey: "",
   },
   auth: {
     adminPasswordHash: "",
@@ -150,6 +154,8 @@ function normalizeIntegrations(input: unknown): IntegrationsConfig {
   return {
     openaiApiKey: typeof i.openaiApiKey === "string" ? i.openaiApiKey : base.openaiApiKey,
     openaiBaseUrl: typeof i.openaiBaseUrl === "string" ? i.openaiBaseUrl : base.openaiBaseUrl,
+    geniusApiKey: typeof i.geniusApiKey === "string" ? i.geniusApiKey : base.geniusApiKey,
+    musixmatchApiKey: typeof i.musixmatchApiKey === "string" ? i.musixmatchApiKey : base.musixmatchApiKey,
   };
 }
 
@@ -201,6 +207,8 @@ export function withMaskedIntegrations(s: AppSettings): Omit<AppSettings, "auth"
     integrations: {
       openaiApiKey: maskKey(s.integrations.openaiApiKey),
       openaiBaseUrl: s.integrations.openaiBaseUrl,
+      geniusApiKey: maskKey(s.integrations.geniusApiKey),
+      musixmatchApiKey: maskKey(s.integrations.musixmatchApiKey),
     },
   };
 }
@@ -217,6 +225,14 @@ function reconcileIntegrations(
         : current.openaiApiKey,
     openaiBaseUrl:
       typeof incoming.openaiBaseUrl === "string" ? incoming.openaiBaseUrl : current.openaiBaseUrl,
+    geniusApiKey:
+      typeof incoming.geniusApiKey === "string" && !isMaskedValue(incoming.geniusApiKey)
+        ? incoming.geniusApiKey
+        : current.geniusApiKey,
+    musixmatchApiKey:
+      typeof incoming.musixmatchApiKey === "string" && !isMaskedValue(incoming.musixmatchApiKey)
+        ? incoming.musixmatchApiKey
+        : current.musixmatchApiKey,
   };
 }
 

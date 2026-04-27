@@ -25,6 +25,8 @@ import type {
   CommentInput,
   CommentStatusInput,
   DashboardStats,
+  FetchLyricsInput,
+  FetchedLyrics,
   GenerateCoverInput,
   GenerateLyricsInput,
   GeneratedImage,
@@ -1950,6 +1952,92 @@ export const useAiGenerateCover = <
   TContext
 > => {
   return useMutation(getAiGenerateCoverMutationOptions(options));
+};
+
+/**
+ * @summary Fetch lyrics from external sources (Genius, Musixmatch, scraping)
+ */
+export const getFetchLyricsFromSourceUrl = () => {
+  return `/api/lyrics/fetch`;
+};
+
+export const fetchLyricsFromSource = async (
+  fetchLyricsInput: FetchLyricsInput,
+  options?: RequestInit,
+): Promise<FetchedLyrics> => {
+  return customFetch<FetchedLyrics>(getFetchLyricsFromSourceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(fetchLyricsInput),
+  });
+};
+
+export const getFetchLyricsFromSourceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof fetchLyricsFromSource>>,
+    TError,
+    { data: BodyType<FetchLyricsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof fetchLyricsFromSource>>,
+  TError,
+  { data: BodyType<FetchLyricsInput> },
+  TContext
+> => {
+  const mutationKey = ["fetchLyricsFromSource"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof fetchLyricsFromSource>>,
+    { data: BodyType<FetchLyricsInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return fetchLyricsFromSource(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FetchLyricsFromSourceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof fetchLyricsFromSource>>
+>;
+export type FetchLyricsFromSourceMutationBody = BodyType<FetchLyricsInput>;
+export type FetchLyricsFromSourceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Fetch lyrics from external sources (Genius, Musixmatch, scraping)
+ */
+export const useFetchLyricsFromSource = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof fetchLyricsFromSource>>,
+    TError,
+    { data: BodyType<FetchLyricsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof fetchLyricsFromSource>>,
+  TError,
+  { data: BodyType<FetchLyricsInput> },
+  TContext
+> => {
+  return useMutation(getFetchLyricsFromSourceMutationOptions(options));
 };
 
 /**

@@ -20,6 +20,8 @@ export * from "./commentStatusInput";
 export * from "./commentStatusInputStatus";
 export * from "./dashboardStats";
 export * from "./dashboardStatsLanguageBreakdownItem";
+export * from "./fetchedLyrics";
+export * from "./fetchLyricsInput";
 export * from "./generateCoverInput";
 export * from "./generatedImage";
 export * from "./generatedLyrics";

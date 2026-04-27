@@ -454,6 +454,8 @@ export const GetSettingsResponse = zod.object({
   integrations: zod.object({
     openaiApiKey: zod.string(),
     openaiBaseUrl: zod.string(),
+    geniusApiKey: zod.string().optional(),
+    musixmatchApiKey: zod.string().optional(),
   }),
 });
 
@@ -498,6 +500,8 @@ export const UpdateSettingsBody = zod.object({
     .object({
       openaiApiKey: zod.string(),
       openaiBaseUrl: zod.string(),
+      geniusApiKey: zod.string().optional(),
+      musixmatchApiKey: zod.string().optional(),
     })
     .optional(),
 });
@@ -540,6 +544,8 @@ export const UpdateSettingsResponse = zod.object({
   integrations: zod.object({
     openaiApiKey: zod.string(),
     openaiBaseUrl: zod.string(),
+    geniusApiKey: zod.string().optional(),
+    musixmatchApiKey: zod.string().optional(),
   }),
 });
 
@@ -579,6 +585,23 @@ export const AiGenerateCoverBody = zod.object({
 
 export const AiGenerateCoverResponse = zod.object({
   dataUrl: zod.string().describe("data:image\/png;base64,... URL"),
+});
+
+/**
+ * @summary Fetch lyrics from external sources (Genius, Musixmatch, scraping)
+ */
+
+export const FetchLyricsFromSourceBody = zod.object({
+  title: zod.string().min(1),
+  artist: zod.string().min(1),
+});
+
+export const FetchLyricsFromSourceResponse = zod.object({
+  found: zod.boolean(),
+  source: zod.string(),
+  lyrics: zod.string(),
+  title: zod.string().nullish(),
+  artist: zod.string().nullish(),
 });
 
 /**

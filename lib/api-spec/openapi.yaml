@@ -428,6 +428,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/GeneratedImage"
 
+  /lyrics/fetch:
+    post:
+      operationId: fetchLyricsFromSource
+      tags: [ai]
+      summary: Fetch lyrics from external sources (Genius, Musixmatch, scraping)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FetchLyricsInput"
+      responses:
+        "200":
+          description: Fetched lyrics result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FetchedLyrics"
+
   /comments:
     get:
       operationId: listComments
@@ -814,6 +835,25 @@ components:
       properties:
         openaiApiKey: { type: string }
         openaiBaseUrl: { type: string }
+        geniusApiKey: { type: string }
+        musixmatchApiKey: { type: string }
+
+    FetchLyricsInput:
+      type: object
+      required: [title, artist]
+      properties:
+        title: { type: string, minLength: 1 }
+        artist: { type: string, minLength: 1 }
+
+    FetchedLyrics:
+      type: object
+      required: [lyrics, source, found]
+      properties:
+        found: { type: boolean }
+        source: { type: string }
+        lyrics: { type: string }
+        title: { type: string, nullable: true }
+        artist: { type: string, nullable: true }
 
     AuthStatus:
       type: object

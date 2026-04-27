@@ -172,6 +172,23 @@ export interface TaxonomyTerm {
 export interface Integrations {
   openaiApiKey: string;
   openaiBaseUrl: string;
+  geniusApiKey?: string;
+  musixmatchApiKey?: string;
+}
+
+export interface FetchLyricsInput {
+  /** @minLength 1 */
+  title: string;
+  /** @minLength 1 */
+  artist: string;
+}
+
+export interface FetchedLyrics {
+  found: boolean;
+  source: string;
+  lyrics: string;
+  title?: string | null;
+  artist?: string | null;
 }
 
 export interface AuthStatus {

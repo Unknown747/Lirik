@@ -9,6 +9,7 @@ import {
   useUpdateSong, 
   useAiGenerateLyrics, 
   useAiGenerateCover,
+  useFetchLyricsFromSource,
   getGetSongQueryKey,
   getListSongsQueryKey,
   getGetDashboardStatsQueryKey
@@ -36,6 +37,7 @@ import {
   X,
   Plus,
   Upload,
+  Search,
 } from "lucide-react";
 import { uploadCoverFile } from "@/lib/upload-cover";
 
@@ -77,6 +79,7 @@ export default function SongEditor() {
   const updateSong = useUpdateSong();
   const generateLyrics = useAiGenerateLyrics();
   const generateCover = useAiGenerateCover();
+  const fetchLyrics = useFetchLyricsFromSource();
 
   const form = useForm<SongFormValues>({
     resolver: zodResolver(songSchema),
@@ -131,6 +134,8 @@ export default function SongEditor() {
   const [factInput, setFactInput] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [isAiDialogOpen, setIsAiDialogOpen] = useState(false);
+  const [isFetchDialogOpen, setIsFetchDialogOpen] = useState(false);
+  const [fetchFormValues, setFetchFormValues] = useState({ title: "", artist: "" });
   const [aiFormValues, setAiFormValues] = useState({
     title: "",
     artist: "",
@@ -191,6 +196,29 @@ export default function SongEditor() {
       toast({ title: "Konten berhasil dibuat" });
     } catch (error) {
       toast({ title: "Gagal membuat konten", variant: "destructive" });
+    }
+  };
+
+  const handleFetchLyrics = async () => {
+    if (!fetchFormValues.title || !fetchFormValues.artist) {
+      toast({ title: "Judul dan Artis wajib diisi", variant: "destructive" });
+      return;
+    }
+    try {
+      const result = await fetchLyrics.mutateAsync({
+        data: { title: fetchFormValues.title, artist: fetchFormValues.artist },
+      });
+      if (!result.found) {
+        toast({ title: "Lirik tidak ditemukan di semua sumber", variant: "destructive" });
+        return;
+      }
+      form.setValue("lyrics", result.lyrics, { shouldDirty: true });
+      if (result.title) form.setValue("title", result.title);
+      if (result.artist) form.setValue("artist", result.artist);
+      setIsFetchDialogOpen(false);
+      toast({ title: `Lirik berhasil diambil dari ${result.source}` });
+    } catch {
+      toast({ title: "Gagal mengambil lirik", variant: "destructive" });
     }
   };
 
@@ -264,6 +292,62 @@ export default function SongEditor() {
               <h1 className="text-2xl font-bold tracking-tight">{isNew ? "Tambah Lagu" : "Edit Lagu"}</h1>
             </div>
             <div className="flex items-center gap-2">
+              <Dialog open={isFetchDialogOpen} onOpenChange={setIsFetchDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="gap-2"
+                    type="button"
+                    onClick={() => {
+                      setFetchFormValues({
+                        title: form.getValues("title") || "",
+                        artist: form.getValues("artist") || "",
+                      });
+                    }}
+                  >
+                    <Search className="h-4 w-4" />
+                    Cari Lirik
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Cari Lirik dari Sumber Eksternal</DialogTitle>
+                  </DialogHeader>
+                  <p className="text-sm text-muted-foreground -mt-2">
+                    Mencari dari Genius, Musixmatch, dan sumber lainnya secara otomatis.
+                  </p>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid gap-2">
+                      <Label>Judul Lagu</Label>
+                      <Input
+                        value={fetchFormValues.title}
+                        onChange={e => setFetchFormValues({ ...fetchFormValues, title: e.target.value })}
+                        placeholder="cth. Cinta Luar Biasa"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Artis</Label>
+                      <Input
+                        value={fetchFormValues.artist}
+                        onChange={e => setFetchFormValues({ ...fetchFormValues, artist: e.target.value })}
+                        placeholder="cth. Andmesh"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      onClick={handleFetchLyrics}
+                      disabled={fetchLyrics.isPending}
+                      className="w-full gap-2"
+                    >
+                      {fetchLyrics.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                      {fetchLyrics.isPending ? "Mencari lirik..." : "Cari & Ambil Lirik"}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
               <Dialog open={isAiDialogOpen} onOpenChange={setIsAiDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="secondary" className="gap-2" type="button">

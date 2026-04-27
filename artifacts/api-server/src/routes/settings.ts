@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { UpdateSettingsBody } from "@workspace/api-zod";
-import { getSettings, saveSettings, withMaskedIntegrations } from "../lib/settings";
+import { getSettings, saveSettings, withMaskedIntegrations, type AppSettings } from "../lib/settings";
 import { requireAuth } from "../middlewares/requireAuth";
 import { publicCache } from "../middlewares/cache";
 
@@ -13,7 +13,7 @@ router.get("/settings", publicCache(60, 300), async (_req, res) => {
 
 router.put("/settings", requireAuth, async (req, res) => {
   const body = UpdateSettingsBody.parse(req.body);
-  const next = await saveSettings(body);
+  const next = await saveSettings(body as Partial<AppSettings>);
   res.json(withMaskedIntegrations(next));
 });
 

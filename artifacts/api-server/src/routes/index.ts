@@ -10,6 +10,7 @@ import settingsRouter from "./settings";
 import aiRouter from "./ai";
 import storageRouter from "./storage";
 import communityRouter from "./community";
+import lyricsRouter from "./lyrics";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(settingsRouter);
 router.use(aiRouter);
 router.use(storageRouter);
 router.use(communityRouter);
+router.use(lyricsRouter);
 
 export default router;

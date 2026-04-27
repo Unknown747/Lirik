@@ -90,6 +90,8 @@ const settingsSchema = z.object({
   integrations: z.object({
     openaiApiKey: z.string(),
     openaiBaseUrl: z.string(),
+    geniusApiKey: z.string(),
+    musixmatchApiKey: z.string(),
   }),
 });
 
@@ -131,6 +133,8 @@ export default function AdminSettings() {
       integrations: {
         openaiApiKey: "",
         openaiBaseUrl: "",
+        geniusApiKey: "",
+        musixmatchApiKey: "",
       },
     },
   });
@@ -179,6 +183,8 @@ export default function AdminSettings() {
         integrations: {
           openaiApiKey: settings.integrations?.openaiApiKey ?? "",
           openaiBaseUrl: settings.integrations?.openaiBaseUrl ?? "",
+          geniusApiKey: (settings.integrations as any)?.geniusApiKey ?? "",
+          musixmatchApiKey: (settings.integrations as any)?.musixmatchApiKey ?? "",
         },
       });
     }
@@ -770,6 +776,72 @@ export default function AdminSettings() {
                           </FormControl>
                           <p className="text-xs text-muted-foreground">
                             Kosongkan untuk memakai default OpenAI. Bisa diisi endpoint kompatibel (Azure, OpenRouter, dll.).
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <KeyRound className="w-5 h-5" /> Genius
+                    </CardTitle>
+                    <CardDescription>
+                      Digunakan untuk fitur Cari Lirik otomatis dari Genius. Daftar gratis di <a href="https://genius.com/api-clients" target="_blank" rel="noopener noreferrer" className="underline">genius.com/api-clients</a>.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="integrations.geniusApiKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Genius Client Access Token</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="off"
+                              placeholder="Masukkan Client Access Token..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Disimpan terenkripsi. Kosongkan dan ketik baru untuk mengganti.
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <KeyRound className="w-5 h-5" /> Musixmatch
+                    </CardTitle>
+                    <CardDescription>
+                      Digunakan sebagai sumber kedua pencarian lirik. Daftar gratis di <a href="https://developer.musixmatch.com" target="_blank" rel="noopener noreferrer" className="underline">developer.musixmatch.com</a>.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="integrations.musixmatchApiKey"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Musixmatch API Key</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              autoComplete="off"
+                              placeholder="Masukkan API Key..."
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Disimpan terenkripsi. Kosongkan dan ketik baru untuk mengganti.
                           </p>
                         </FormItem>
                       )}

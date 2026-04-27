@@ -9,4 +9,6 @@
 export interface Integrations {
   openaiApiKey: string;
   openaiBaseUrl: string;
+  geniusApiKey?: string;
+  musixmatchApiKey?: string;
 }
