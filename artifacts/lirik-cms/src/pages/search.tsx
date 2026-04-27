@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useListSongs } from "@workspace/api-client-react";
+import { useListSongs, useGetSettings } from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { useSeo } from "@/hooks/use-seo";
+import { siteName } from "@/lib/seo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Music, PlayCircle, Search as SearchIcon } from "lucide-react";
@@ -18,6 +20,18 @@ export default function Search() {
     status: "published",
     search: query,
     limit: 20,
+  });
+  const { data: settings } = useGetSettings();
+
+  useSeo({
+    title: query
+      ? `Hasil Pencarian "${query}"`
+      : "Cari Lirik Lagu",
+    siteName: siteName(settings),
+    description: query
+      ? `Menampilkan hasil pencarian lirik lagu untuk "${query}".`
+      : "Cari lirik lagu favoritmu berdasarkan judul, nama artis, atau potongan lirik.",
+    noindex: true,
   });
 
   const handleSearch = (e: React.FormEvent) => {

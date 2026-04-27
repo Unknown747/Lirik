@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import compression from "compression";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
@@ -37,6 +38,15 @@ export async function createApp(): Promise<Express> {
     }),
   );
 
+  app.use(
+    compression({
+      threshold: 512,
+      filter: (req, res) => {
+        if (req.headers["x-no-compression"]) return false;
+        return compression.filter(req, res);
+      },
+    }),
+  );
   app.use(cors({ credentials: true, origin: true }));
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));

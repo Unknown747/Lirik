@@ -1,22 +1,26 @@
 import { useEffect } from "react";
-import { useLocation, useParams, Link } from "wouter";
-import { 
-  useGetSongBySlug, 
-  useGetRelatedSongs, 
-  useTrackSongView, 
-  useGetSettings 
+import { useParams, Link } from "wouter";
+import {
+  useGetSongBySlug,
+  useGetRelatedSongs,
+  useTrackSongView,
+  useGetSettings,
 } from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { useSeo } from "@/hooks/use-seo";
+import {
+  buildSongJsonLd,
+  buildBreadcrumbJsonLd,
+  pageUrl,
+  siteName,
+} from "@/lib/seo";
 import { formatRelativeTime } from "@/lib/format-date";
-import { 
-  Music, 
-  Share2, 
-  Facebook, 
-  Twitter, 
+import {
+  Music,
+  Share2,
   Calendar,
   Hash,
-  Info
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,8 +31,7 @@ import { AdSlot } from "@/components/ad-slot";
 
 export default function SongDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const [location] = useLocation();
-  
+
   const { data: song, isLoading, error } = useGetSongBySlug(slug || "");
   const { data: relatedSongs } = useGetRelatedSongs(song?.id || "", {
     query: { enabled: !!song?.id, queryKey: ["getRelatedSongs", song?.id] }
@@ -43,40 +46,45 @@ export default function SongDetail() {
     }
   }, [song?.id]);
 
-  useSeo({
-    title: song ? `Lirik Lagu ${song.title} - ${song.artist} | ${settings?.siteName || "Lirik CMS"}` : "Loading...",
-    description: song?.metaDescription || song?.meaning?.substring(0, 155) || `Lirik dan makna lagu ${song?.title} oleh ${song?.artist}.`,
-    image: song?.coverImage || undefined,
-    url: typeof window !== 'undefined' ? window.location.href : '',
-    keywords: song?.tags || [song?.title || "", song?.artist || "", "lirik lagu"]
-  });
+  const pageTitle = song
+    ? `Lirik Lagu ${song.title} - ${song.artist}`
+    : "Memuat...";
+  const pageDescription =
+    song?.metaDescription ||
+    song?.meaning?.substring(0, 155) ||
+    (song
+      ? `Lirik dan makna lagu ${song.title} oleh ${song.artist}.`
+      : undefined);
 
-  useEffect(() => {
-    if (song && settings?.enableSchema) {
-      const schema = {
-        "@context": "https://schema.org",
-        "@type": "MusicComposition",
-        "name": song.title,
-        "composer": {
-          "@type": "Person",
-          "name": song.artist
-        },
-        "description": song.metaDescription || `Lirik lagu ${song.title}`,
-        "image": song.coverImage,
-        "datePublished": song.publishedAt || song.createdAt
-      };
-      
-      const script = document.createElement('script');
-      script.type = 'application/ld+json';
-      script.text = JSON.stringify(schema);
-      document.head.appendChild(script);
-      
-      return () => {
-        document.head.removeChild(script);
-      };
-    }
-    return undefined;
-  }, [song, settings]);
+  useSeo({
+    title: pageTitle,
+    siteName: siteName(settings),
+    description: pageDescription,
+    image: song?.coverImage || undefined,
+    type: "article",
+    keywords: song
+      ? [song.title, song.artist, ...(song.tags || []), "lirik lagu"].filter(
+          Boolean,
+        ) as string[]
+      : undefined,
+    jsonLd:
+      song && settings?.enableSchema !== false
+        ? [
+            buildSongJsonLd(song),
+            buildBreadcrumbJsonLd([
+              { name: "Beranda", url: pageUrl(settings, "/") },
+              {
+                name: song.artist,
+                url: pageUrl(settings, `/artist/${song.artistSlug}`),
+              },
+              {
+                name: song.title,
+                url: pageUrl(settings, `/${song.slug}`),
+              },
+            ]),
+          ]
+        : undefined,
+  });
 
   if (isLoading) {
     return (

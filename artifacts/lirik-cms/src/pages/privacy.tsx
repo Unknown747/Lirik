@@ -1,8 +1,19 @@
 import { PublicLayout } from "@/components/layout/public-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield } from "lucide-react";
+import { useGetSettings } from "@workspace/api-client-react";
+import { useSeo } from "@/hooks/use-seo";
+import { siteName } from "@/lib/seo";
 
 export default function Privacy() {
+  const { data: settings } = useGetSettings();
+  useSeo({
+    title: "Kebijakan Privasi",
+    siteName: siteName(settings),
+    description:
+      "Kebijakan privasi Lirik CMS: bagaimana kami mengumpulkan, menggunakan, dan melindungi data pengunjung.",
+    noindex: true,
+  });
   return (
     <PublicLayout>
       <div className="max-w-3xl mx-auto py-12 space-y-8">

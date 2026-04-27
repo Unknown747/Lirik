@@ -1,11 +1,21 @@
 import { Link } from "wouter";
-import { useGetSitemap } from "@workspace/api-client-react";
+import { useGetSitemap, useGetSettings } from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { formatRelativeTime } from "@/lib/format-date";
 import { FileText, Music, Users } from "lucide-react";
+import { useSeo } from "@/hooks/use-seo";
+import { siteName } from "@/lib/seo";
 
 export default function Sitemap() {
   const { data: sitemapData, isLoading } = useGetSitemap();
+  const { data: settings } = useGetSettings();
+
+  useSeo({
+    title: "Peta Situs",
+    siteName: siteName(settings),
+    description:
+      "Daftar semua halaman, lagu, dan artis yang tersedia di Lirik CMS. Jelajahi seluruh konten lewat peta situs ini.",
+  });
 
   return (
     <PublicLayout>

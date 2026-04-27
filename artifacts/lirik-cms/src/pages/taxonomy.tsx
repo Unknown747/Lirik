@@ -1,6 +1,18 @@
 import { Link, useParams } from "wouter";
-import { useListSongs, useListGenres, useListTags } from "@workspace/api-client-react";
+import {
+  useListSongs,
+  useListGenres,
+  useListTags,
+  useGetSettings,
+} from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { useSeo } from "@/hooks/use-seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  pageUrl,
+  siteName,
+} from "@/lib/seo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Music, PlayCircle, Tag as TagIcon, ListMusic } from "lucide-react";
@@ -24,11 +36,33 @@ function TaxonomyPage({ kind }: { kind: Kind }) {
     limit: 50,
     ...(kind === "genre" ? { genre: termName } : { tag: termName }),
   });
+  const { data: settings } = useGetSettings();
 
   const heading = kind === "genre" ? "Genre" : "Tag";
   const Icon = kind === "genre" ? ListMusic : TagIcon;
 
   const total = songsData?.total ?? 0;
+  const pagePath = `/${kind}/${slug}`;
+
+  useSeo({
+    title: `Lirik Lagu ${heading} ${termName}`,
+    siteName: siteName(settings),
+    description: `Kumpulan ${total} lirik lagu dengan ${heading.toLowerCase()} ${termName}. Lihat dan baca semua liriknya di sini.`,
+    keywords: [termName, `${heading.toLowerCase()} ${termName}`, "lirik lagu"],
+    jsonLd: [
+      buildCollectionPageJsonLd({
+        name: `Lirik Lagu ${heading} ${termName}`,
+        description: `Daftar lagu dalam ${heading.toLowerCase()} ${termName}`,
+        url: pageUrl(settings, pagePath),
+        itemCount: total,
+      }),
+      buildBreadcrumbJsonLd([
+        { name: "Beranda", url: pageUrl(settings, "/") },
+        { name: heading, url: pageUrl(settings, "/") },
+        { name: termName, url: pageUrl(settings, pagePath) },
+      ]),
+    ],
+  });
 
   return (
     <PublicLayout>

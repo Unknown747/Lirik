@@ -1,8 +1,18 @@
 import { PublicLayout } from "@/components/layout/public-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Music } from "lucide-react";
+import { useGetSettings } from "@workspace/api-client-react";
+import { useSeo } from "@/hooks/use-seo";
+import { siteName } from "@/lib/seo";
 
 export default function About() {
+  const { data: settings } = useGetSettings();
+  useSeo({
+    title: "Tentang Kami",
+    siteName: siteName(settings),
+    description:
+      "Platform lirik lagu terpercaya dengan kumpulan lirik, makna, dan fakta lagu. Pelajari misi dan tim di balik Lirik CMS.",
+  });
   return (
     <PublicLayout>
       <div className="max-w-3xl mx-auto py-12 space-y-8">

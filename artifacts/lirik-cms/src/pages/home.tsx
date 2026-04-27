@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
-import { useListSongs, useListArtists } from "@workspace/api-client-react";
+import {
+  useListSongs,
+  useListArtists,
+  useGetSettings,
+} from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { useSeo } from "@/hooks/use-seo";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  siteName,
+} from "@/lib/seo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Search, Music, ArrowRight, PlayCircle, Star, Send } from "lucide-react";
@@ -26,6 +36,27 @@ export default function Home() {
   });
 
   const { data: artistsData } = useListArtists();
+  const { data: settings } = useGetSettings();
+
+  useSeo({
+    title: "Lirik Lagu Indonesia & Mancanegara Terlengkap",
+    siteName: siteName(settings),
+    description:
+      settings?.siteDescription ||
+      "Jelajahi ribuan lirik lagu Indonesia dan mancanegara, lengkap dengan makna, fakta, dan chord. Cari lirik favoritmu di Lirik CMS.",
+    keywords: [
+      "lirik lagu",
+      "lirik indonesia",
+      "lirik lagu indonesia",
+      "chord lagu",
+      "makna lagu",
+    ],
+    type: "website",
+    jsonLd: [
+      buildWebSiteJsonLd(settings),
+      buildOrganizationJsonLd(settings),
+    ],
+  });
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

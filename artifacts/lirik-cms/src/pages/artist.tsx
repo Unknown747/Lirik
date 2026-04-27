@@ -1,6 +1,16 @@
 import { useParams, Link } from "wouter";
-import { useGetArtistDetail } from "@workspace/api-client-react";
+import {
+  useGetArtistDetail,
+  useGetSettings,
+} from "@workspace/api-client-react";
 import { PublicLayout } from "@/components/layout/public-layout";
+import { useSeo } from "@/hooks/use-seo";
+import {
+  buildBreadcrumbJsonLd,
+  buildMusicGroupJsonLd,
+  pageUrl,
+  siteName,
+} from "@/lib/seo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Music, PlayCircle, Users } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format-date";
@@ -9,6 +19,35 @@ export default function ArtistDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { data: artist, isLoading, error } = useGetArtistDetail(slug || "", {
     query: { enabled: !!slug, queryKey: ["getArtistDetail", slug] }
+  });
+  const { data: settings } = useGetSettings();
+
+  const artistUrl = artist ? pageUrl(settings, `/artist/${slug}`) : undefined;
+
+  useSeo({
+    title: artist
+      ? `Kumpulan Lirik Lagu ${artist.name} (${artist.songCount} lagu)`
+      : "Artis",
+    siteName: siteName(settings),
+    description: artist
+      ? `Daftar lengkap ${artist.songCount} lirik lagu ${artist.name}. Lihat lirik, makna, dan chord lagu-lagu populer ${artist.name} di sini.`
+      : undefined,
+    image: artist?.latestCover || undefined,
+    type: "profile",
+    keywords: artist
+      ? [artist.name, `lirik ${artist.name}`, `lagu ${artist.name}`, "lirik lagu"]
+      : undefined,
+    jsonLd:
+      artist && artistUrl
+        ? [
+            buildMusicGroupJsonLd(artist, artistUrl),
+            buildBreadcrumbJsonLd([
+              { name: "Beranda", url: pageUrl(settings, "/") },
+              { name: "Artis", url: pageUrl(settings, "/search") },
+              { name: artist.name, url: artistUrl },
+            ]),
+          ]
+        : undefined,
   });
 
   if (isLoading) {
